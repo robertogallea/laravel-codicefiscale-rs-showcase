@@ -1,10 +1,12 @@
 //! The web routes.
 
-use laravel::http::Query;
+use laravel::container::Inject;
+use laravel::http::{Query, Request};
 use laravel::routing::Router;
 use laravel::view::View;
+use laravel_codicefiscale::BirthPlaces;
 
-use crate::hero::{self, CalculateState, Mode};
+use crate::hero::{self, CalculateState, DecodeState, Mode};
 use crate::{locale, omocodia};
 
 /// The routes of the `web` middleware group.
@@ -16,15 +18,42 @@ pub fn routes(route: &mut Router) {
     route.get("/explore/omocodia", omocodia::show);
 }
 
-/// The query of the home page: which tab of the hero tool is open.
+/// The query of the home page: which tab of the hero tool is open and the
+/// code Decode shows. A code opens Decode, whatever `mode` says.
 #[laravel::query]
 struct HomeQuery {
     #[default]
     mode: String,
+    cf: Option<String>,
 }
 
 /// The home page: the demonstration card with the hero tool, and the
-/// nine-feature list.
-async fn home(Query(query): Query<HomeQuery>) -> View {
-    hero::page(Mode::from_query(&query.mode), &CalculateState::default())
+/// nine-feature list. An HTMX request for Decode gets only its panel, except
+/// when HTMX restores the page from history.
+async fn home(
+    Query(query): Query<HomeQuery>,
+    places: Inject<BirthPlaces>,
+    request: Request,
+) -> View {
+    let decode = DecodeState::of(
+        query.cf.as_deref().unwrap_or_default(),
+        &places,
+        locale::of(&request),
+    );
+    let mode = if decode.is_empty() {
+        Mode::from_query(&query.mode)
+    } else {
+        Mode::Decode
+    };
+    let page = hero::page_with_decode(mode, &CalculateState::default(), &decode);
+
+    let htmx = request.header("hx-request").is_some()
+        && request.header("hx-history-restore-request").is_none();
+    // One URL, two bodies: caches must key on the HTMX header.
+    if htmx && mode == Mode::Decode {
+        page.fragment("decode_panel")
+            .with_header("vary", "hx-request")
+    } else {
+        page.with_header("vary", "hx-request")
+    }
 }

@@ -8,7 +8,7 @@
 
 use std::sync::Arc;
 
-use codicefiscale::{BirthPlaceCode, Gender, Generator, Person};
+use codicefiscale::{BirthPlaceCode, CodiceFiscale, Gender, Generator, Parser, Person, Validator};
 use laravel::container::Inject;
 use laravel::http::{Query, Request};
 use laravel::time::civil::Date;
@@ -77,8 +77,13 @@ impl Default for CalculateState {
     }
 }
 
-/// The home page with the hero tool in `mode`, Calculate's form empty.
+/// The home page with the hero tool in `mode`, Decode's input empty.
 pub fn page(mode: Mode, calculate: &CalculateState) -> View {
+    page_with_decode(mode, calculate, &DecodeState::default())
+}
+
+/// The home page with the hero tool in `mode`, showing both tabs' state.
+pub fn page_with_decode(mode: Mode, calculate: &CalculateState, decode: &DecodeState) -> View {
     view(
         "home",
         data! {
@@ -86,6 +91,7 @@ pub fn page(mode: Mode, calculate: &CalculateState) -> View {
             features => crate::features::FEATURES,
             mode => mode.code(),
             calculate => calculate,
+            decode => decode,
         },
     )
 }
@@ -248,4 +254,84 @@ fn generate(state: &CalculateState) -> Option<String> {
         .generate(&person)
         .ok()
         .map(|code| code.as_str().to_owned())
+}
+
+/// What the Decode tab shows: the input as typed and either the translated
+/// errors of an invalid code or the fields of a valid one.
+#[derive(Debug, Default, Serialize)]
+pub struct DecodeState {
+    input: String,
+    error: Option<String>,
+    result: Option<Decoded>,
+}
+
+/// A valid code as the `Parser` reads it.
+#[derive(Debug, Serialize)]
+struct Decoded {
+    code: String,
+    /// `male` or `female`, the suffix of the `messages.decode.result.gender_*` keys.
+    gender: &'static str,
+    birth_date: Option<String>,
+    birth_place: Option<String>,
+    omocodia: bool,
+}
+
+impl DecodeState {
+    /// Whether there is no code to decode.
+    pub fn is_empty(&self) -> bool {
+        self.input.is_empty()
+    }
+
+    /// Validates `input` against the real repository and, when it is valid,
+    /// parses it with the reference date resolved as of today. A blank input
+    /// is nothing to show.
+    pub fn of(input: &str, places: &BirthPlaces, locale: Locale) -> Self {
+        let mut state = Self {
+            input: input.trim().to_owned(),
+            ..Self::default()
+        };
+        if state.input.is_empty() {
+            return state;
+        }
+
+        let repository: Arc<_> = places.current();
+        let parser = Parser::new(repository, laravel::now().date());
+        let validator = Validator::with_parser(parser);
+        let result = validator.validate(&state.input);
+        if !result.is_valid() {
+            state.error = Some(
+                result
+                    .errors()
+                    .iter()
+                    .map(|error| {
+                        translator::translate(
+                            locale,
+                            &format!("messages.decode.errors.{}", error.as_str()),
+                            &[],
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" "),
+            );
+            return state;
+        }
+
+        let code: CodiceFiscale = state
+            .input
+            .parse()
+            .expect("a code the Validator accepts is well-formed");
+        let parsed = validator.parser().parse(&code);
+        state.result = Some(Decoded {
+            code: code.as_str().to_owned(),
+            gender: if parsed.gender() == Gender::Female {
+                "female"
+            } else {
+                "male"
+            },
+            birth_date: parsed.birth_date().map(|date| date.to_string()),
+            birth_place: parsed.birth_place().map(|place| place.name().to_owned()),
+            omocodia: parsed.is_omocodia(),
+        });
+        state
+    }
 }
