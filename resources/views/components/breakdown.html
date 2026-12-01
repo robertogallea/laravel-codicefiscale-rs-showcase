@@ -1,0 +1,39 @@
+{# The codice fiscale cut into its five segments: surname 0-3, name 3-6, date and gender 6-11, birthplace 11-15 and the check character 15. Each has its colour, a tooltip and the whole code can be copied. Import it with context so the translations see the visitor's locale: {% from "components.breakdown" import breakdown with context %} #}
+{% macro breakdown(code) %}
+{% set segments = [
+    ("surname", code[0:3], "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"),
+    ("name", code[3:6], "bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200"),
+    ("date_gender", code[6:11], "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200"),
+    ("birthplace", code[11:15], "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200"),
+    ("checksum", code[15:16], "bg-rose-100 text-rose-800 dark:bg-rose-900 dark:text-rose-200"),
+] %}
+<div class="flex flex-wrap items-center gap-3" data-codice-fiscale-breakdown>
+    <div class="flex rounded-md border border-filigrana font-mono text-lg tracking-wider dark:border-filigrana-night" aria-label="{{ code }}">
+        {% for key, value, colour in segments %}
+            <span
+                class="group relative px-1.5 py-1 first:rounded-l-md last:rounded-r-md {{ colour }}"
+                data-segment="{{ key }}"
+                tabindex="0"
+                aria-describedby="tip-{{ key }}"
+            >
+                {{ value }}
+                <span
+                    id="tip-{{ key }}"
+                    role="tooltip"
+                    class="pointer-events-none invisible absolute bottom-full left-1/2 z-10 mb-2 w-56 -translate-x-1/2 rounded-md bg-bosco px-3 py-2 font-sans text-xs font-normal leading-snug tracking-normal text-pergamena opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100 group-focus:visible group-focus:opacity-100 dark:bg-bosco-night"
+                >{{ t("messages.breakdown." ~ key) }}</span>
+            </span>
+        {% endfor %}
+    </div>
+
+    <button
+        type="button"
+        class="rounded-md border border-filigrana px-3 py-1 text-sm text-salvia hover:text-bosco dark:border-filigrana-night dark:text-salvia-bright dark:hover:text-avorio"
+        x-data="{ copied: false }"
+        @click="navigator.clipboard.writeText('{{ code }}'); copied = true; setTimeout(() => copied = false, 1500)"
+    >
+        <span x-show="!copied">{{ t("messages.breakdown.copy") }}</span>
+        <span x-show="copied" x-cloak>{{ t("messages.breakdown.copied") }}</span>
+    </button>
+</div>
+{% endmacro %}

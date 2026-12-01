@@ -41,6 +41,7 @@
     "messages.hero.fields.birth_place": "Luogo di nascita",
     "messages.hero.fields.birth_place_placeholder": "Cerca un comune o uno stato estero…",
     "messages.hero.fields.birth_place_unresolved": "Seleziona un luogo di nascita dai suggerimenti.",
+    "messages.hero.fields.birth_place_no_matches": "Nessun risultato",
     "messages.hero.calculate.tab": "Calcola",
     "messages.hero.calculate.submit": "Genera",
     "messages.hero.calculate.verify": "Verifica questo codice",

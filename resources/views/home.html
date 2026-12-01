@@ -1,4 +1,6 @@
 {% extends "layouts.app" %}
+{% from "components.breakdown" import breakdown with context %}
+{% from "components.birthplace_box" import birthplace_box with context %}
 
 {% block content %}
 <div class="grid gap-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
@@ -12,8 +14,72 @@
             <h1 class="text-3xl font-semibold">{{ app_name }}</h1>
             <p class="mt-2 max-w-lg font-serif text-inchiostro/80 dark:text-avorio/80">{{ t('messages.home.tagline') }}</p>
 
-            {# The hero tool (Calculate, Decode, person matching) mounts here. #}
-            <div id="hero-tool" class="mt-8"></div>
+            <script src="/js/birthplace-box.js"></script>
+            <div id="hero-tool" class="mt-8" x-data="{ mode: '{{ mode }}' }">
+                <div role="tablist" class="flex gap-6 border-b border-filigrana dark:border-filigrana-night">
+                    {% for tab in ["calculate", "decode"] %}
+                        <button
+                            type="button"
+                            role="tab"
+                            class="-mb-px border-b-2 px-1 pb-2 font-medium"
+                            :class="mode === '{{ tab }}' ? 'border-bosco text-bosco dark:border-salvia-bright dark:text-salvia-bright' : 'border-transparent text-salvia hover:text-bosco dark:text-salvia dark:hover:text-salvia-bright'"
+                            :aria-selected="mode === '{{ tab }}'"
+                            @click="mode = '{{ tab }}'"
+                        >{{ t('messages.hero.' ~ tab ~ '.tab') }}</button>
+                    {% endfor %}
+                </div>
+
+                <div role="tabpanel" x-show="mode === 'calculate'">
+                    {% block calculate_panel %}
+                    <div id="calculate-panel" class="mt-6">
+                        <form method="post" action="/calculate" hx-post="/calculate" hx-target="#calculate-panel" hx-swap="outerHTML" class="grid max-w-lg gap-4">
+                            <input type="hidden" name="_token" value="{{ csrf_token() }}">
+
+                            {% for field in ["first_name", "last_name"] %}
+                                <div>
+                                    <label for="calculate-{{ field }}" class="block text-sm font-medium">{{ t('messages.hero.fields.' ~ field) }}</label>
+                                    <input id="calculate-{{ field }}" name="{{ field }}" type="text" value="{{ calculate[field] }}" class="mt-1 block w-full rounded-md border border-filigrana bg-sfondo px-3 py-2 dark:border-filigrana-night dark:bg-bosco-night">
+                                    {% if calculate.errors[field] %}<p class="mt-1 text-sm text-timbro dark:text-red-300" role="alert">{{ calculate.errors[field] }}</p>{% endif %}
+                                </div>
+                            {% endfor %}
+
+                            <div>
+                                <label for="calculate-birth_date" class="block text-sm font-medium">{{ t('messages.hero.fields.birth_date') }}</label>
+                                <input id="calculate-birth_date" name="birth_date" type="date" value="{{ calculate.birth_date }}" class="mt-1 block w-full rounded-md border border-filigrana bg-sfondo px-3 py-2 dark:border-filigrana-night dark:bg-bosco-night">
+                                {% if calculate.errors.birth_date %}<p class="mt-1 text-sm text-timbro dark:text-red-300" role="alert">{{ calculate.errors.birth_date }}</p>{% endif %}
+                            </div>
+
+                            <fieldset>
+                                <legend class="block text-sm font-medium">{{ t('messages.hero.fields.gender') }}</legend>
+                                <div class="mt-1 flex gap-6">
+                                    {% for value, key in [("M", "gender_male"), ("F", "gender_female")] %}
+                                        <label class="flex items-center gap-2">
+                                            <input type="radio" name="gender" value="{{ value }}" {% if calculate.gender == value %}checked{% endif %}>
+                                            {{ t('messages.hero.fields.' ~ key) }}
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                                {% if calculate.errors.gender %}<p class="mt-1 text-sm text-timbro dark:text-red-300" role="alert">{{ calculate.errors.gender }}</p>{% endif %}
+                            </fieldset>
+
+                            {{ birthplace_box("calculate-birth_place", "birth_place_code", t('messages.hero.fields.birth_place'), calculate.birth_place_code, calculate.birth_place_label, calculate.errors.birth_place_code) }}
+
+                            <div>
+                                <button type="submit" class="rounded-md bg-bosco px-4 py-2 font-medium text-pergamena hover:bg-salvia dark:bg-salvia-bright dark:text-bosco-night">{{ t('messages.hero.calculate.submit') }}</button>
+                            </div>
+                        </form>
+
+                        {% if calculate.code %}
+                            <div class="mt-6" data-calculate-result>
+                                {{ breakdown(calculate.code) }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    {% endblock %}
+                </div>
+
+                <div role="tabpanel" id="decode-panel" x-show="mode === 'decode'" x-cloak></div>
+            </div>
         </div>
     </div>
 
