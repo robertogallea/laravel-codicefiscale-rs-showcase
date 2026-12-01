@@ -1,0 +1,77 @@
+# syntax=docker/dockerfile:1
+
+# 1. Builder: the release binary and the stylesheet. The toolchain must be at
+#    least the adapter's rust-version (1.99).
+FROM rust:1.100-bookworm AS builder
+
+WORKDIR /app
+
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
+COPY resources ./resources
+COPY public ./public
+COPY scripts ./scripts
+# The CLI is a pinned, checksum-verified download (no Node, ADR-0001). The
+# examples and tests are not copied, so `--bin` is all that is built.
+RUN scripts/build-css.sh \
+    && test -s public/css/app.css \
+    && cargo build --release --locked --bin codice-fiscale-studio
+
+
+# 2. Dataset: the real birthplace dataset, built by the adapter's own command
+#    from the PHP showcase's mirror of the ANPR, ISTAT and MAECI sources. ANPR's
+#    WAF rejects Render's network, so no government endpoint is contacted, only
+#    the GitHub release assets.
+FROM debian:bookworm-slim AS dataset
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY --from=builder /app/target/release/codice-fiscale-studio /usr/local/bin/codice-fiscale-studio
+
+ENV CODICEFISCALE_SOURCE_MUNICIPALITIES=https://github.com/robertogallea/laravel-codicefiscale-showcase/releases/download/anpr-sources/ANPR_archivio_comuni.csv \
+    CODICEFISCALE_SOURCE_SUPPRESSED_MUNICIPALITIES=https://github.com/robertogallea/laravel-codicefiscale-showcase/releases/download/anpr-sources/ISTAT_comuni_soppressi.json \
+    CODICEFISCALE_SOURCE_COUNTRIES=https://github.com/robertogallea/laravel-codicefiscale-showcase/releases/download/anpr-sources/tabella_2_statiesteri.xlsx \
+    CODICEFISCALE_SOURCE_HISTORICAL_COUNTRIES=https://github.com/robertogallea/laravel-codicefiscale-showcase/releases/download/anpr-sources/ISTAT_storico_paesi_esteri.json \
+    CODICEFISCALE_DATASET_PATH=/app/storage/codicefiscale/places.json
+
+# Changing this value invalidates the layer below, so the weekly refresh
+# (`--build-arg DATASET_REFRESH=...`) downloads the sources again instead of
+# reusing the cached dataset.
+ARG DATASET_REFRESH=none
+RUN mkdir -p /app/storage/codicefiscale \
+    && echo "dataset refresh: ${DATASET_REFRESH}" \
+    && codice-fiscale-studio codice-fiscale:update-places \
+    && test -s "$CODICEFISCALE_DATASET_PATH"
+
+
+# 3. Runtime: the binary, resources/, public/ and the dataset.
+FROM debian:bookworm-slim AS runtime
+
+RUN useradd --system --create-home --home-dir /app --shell /usr/sbin/nologin app
+
+WORKDIR /app
+
+COPY --from=builder /app/target/release/codice-fiscale-studio /usr/local/bin/codice-fiscale-studio
+COPY --from=builder --chown=app:app /app/resources ./resources
+COPY --from=builder --chown=app:app /app/public ./public
+COPY --from=dataset --chown=app:app /app/storage ./storage
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint
+RUN chmod +x /usr/local/bin/entrypoint \
+    && mkdir -p storage/framework storage/logs \
+    && chown -R app:app storage
+
+# APP_KEY is not baked in: the host provides it (Render generates it).
+ENV APP_ENV=production \
+    APP_DEBUG=false \
+    SERVER_HOST=0.0.0.0 \
+    PORT=10000
+
+USER app
+
+EXPOSE 10000
+
+ENTRYPOINT ["entrypoint"]
