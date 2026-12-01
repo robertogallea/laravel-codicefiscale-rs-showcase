@@ -7,7 +7,7 @@
 //! from the loaded code's own substitutions.
 
 use codicefiscale::{CodiceFiscale, OMOCODIA_POSITIONS, OmocodiaPositions};
-use laravel::http::Query;
+use laravel::http::{Query, Request};
 use laravel::view::{View, data, view};
 use serde::Serialize;
 
@@ -54,14 +54,20 @@ struct Loaded {
 }
 
 /// `GET /explore/omocodia`.
-pub async fn show(Query(params): Query<Params>) -> View {
-    let code = params
-        .code
-        .as_deref()
-        .map(str::trim)
-        .filter(|code| !code.is_empty())
-        .unwrap_or(SAMPLE_CODE)
-        .to_owned();
+pub async fn show(Query(params): Query<Params>, request: Request) -> View {
+    // The query extractor reads a blank `code=` as absent; a submitted blank
+    // form is a malformed code (as in PHP), only a missing parameter loads the sample.
+    let submitted = request.uri().query().is_some_and(|query| {
+        query
+            .split('&')
+            .any(|pair| pair.split('=').next() == Some("code"))
+    });
+    let code = match params.code.as_deref().map(str::trim) {
+        Some(code) if !code.is_empty() => code,
+        _ if submitted => "",
+        _ => SAMPLE_CODE,
+    }
+    .to_owned();
     // Format only, as in PHP: the check character is not validated.
     let loaded = code
         .parse::<CodiceFiscale>()

@@ -99,6 +99,15 @@ async fn a_malformed_code_shows_only_the_format_error(app: Application) {
 }
 
 #[laravel::test]
+async fn submitting_a_blank_code_shows_the_format_error(app: Application) {
+    app.get("/explore/omocodia?code=")
+        .await
+        .assert_ok()
+        .assert_see("This is not a well-formed codice fiscale (wrong length or characters).")
+        .assert_dont_see("Canonical form");
+}
+
+#[laravel::test]
 async fn flipping_a_switch_shows_an_equivalent_variant_and_flipping_back_restores_the_code(
     app: Application,
 ) {
