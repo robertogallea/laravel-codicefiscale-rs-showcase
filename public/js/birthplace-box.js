@@ -41,6 +41,8 @@ document.addEventListener('alpine:init', () => {
             if (!option || !option.dataset.code) return;
             this.$refs.code.value = option.dataset.code;
             this.$refs.input.value = option.dataset.label;
+            // Lets a form around the box react to the choice (the hidden input is set by script).
+            this.$refs.code.dispatchEvent(new Event('change', { bubbles: true }));
             this.open = false;
             this.active = -1;
         },

@@ -1,0 +1,65 @@
+{% extends "layouts.feature_page" %}
+{% from "components.birthplace_box" import birthplace_box with context %}
+
+{% block heading %}{{ t('messages.birth_date_resolver.heading') }}{% endblock %}
+{% block tagline %}{{ t('messages.birth_date_resolver.tagline') }}{% endblock %}
+
+{% block body %}
+<script src="/js/birthplace-box.js"></script>
+<div class="mt-6 max-w-2xl space-y-6">
+    <form
+        method="get"
+        action="/explore/birth-date-resolver"
+        hx-get="/explore/birth-date-resolver"
+        hx-trigger="input delay:400ms, change delay:400ms"
+        hx-target="#resolver-result"
+        hx-swap="outerHTML"
+        hx-replace-url="true"
+        class="space-y-6"
+    >
+        <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div>
+                <label for="resolver-month" class="block text-sm font-medium">{{ t('messages.birth_date_resolver.month_label') }}</label>
+                <input id="resolver-month" name="month" type="number" min="1" max="12" value="{{ playground.month }}" class="mt-1 block w-full rounded-md border border-filigrana bg-sfondo px-3 py-2 dark:border-filigrana-night dark:bg-bosco-night">
+            </div>
+            <div>
+                <label for="resolver-day" class="block text-sm font-medium">{{ t('messages.birth_date_resolver.day_label') }}</label>
+                <input id="resolver-day" name="day" type="number" min="1" max="31" value="{{ playground.day }}" class="mt-1 block w-full rounded-md border border-filigrana bg-sfondo px-3 py-2 dark:border-filigrana-night dark:bg-bosco-night">
+            </div>
+            <div>
+                <label for="resolver-year" class="block text-sm font-medium">{{ t('messages.birth_date_resolver.two_digit_year_label') }}</label>
+                <input id="resolver-year" name="year" type="text" maxlength="2" value="{{ playground.year }}" class="mt-1 block w-full rounded-md border border-filigrana bg-sfondo px-3 py-2 dark:border-filigrana-night dark:bg-bosco-night">
+            </div>
+            <div>
+                <label for="resolver-max-age" class="block text-sm font-medium">{{ t('messages.birth_date_resolver.max_age_label') }}</label>
+                <input id="resolver-max-age" name="max_age" type="number" min="0" value="{{ playground.max_age }}" class="mt-1 block w-full rounded-md border border-filigrana bg-sfondo px-3 py-2 dark:border-filigrana-night dark:bg-bosco-night">
+            </div>
+        </div>
+
+        {{ birthplace_box("resolver-birth_place", "birth_place_code", t('messages.hero.fields.birth_place'), playground.birth_place_code, playground.birth_place_label) }}
+
+        <noscript><button type="submit" class="rounded-md bg-bosco px-4 py-2 font-medium text-pergamena dark:bg-salvia-bright dark:text-bosco-night">&rarr;</button></noscript>
+    </form>
+
+    {% block result %}
+    <div id="resolver-result" class="space-y-6">
+        <dl class="divide-y divide-filigrana text-sm dark:divide-filigrana-night">
+            <div class="flex justify-between gap-4 py-2">
+                <dt class="text-salvia dark:text-salvia-bright">{{ t('messages.birth_date_resolver.possible_years_label') }}</dt>
+                <dd class="font-mono">{% if playground.possible_years %}{{ playground.possible_years | join(', ') }}{% endif %}</dd>
+            </div>
+            <div class="flex justify-between gap-4 py-2">
+                <dt class="text-salvia dark:text-salvia-bright">{{ t('messages.birth_date_resolver.resolved_date_label') }}</dt>
+                {% if playground.resolved %}
+                <dd class="font-mono" data-resolved="{{ playground.resolved }}">{{ playground.resolved }}</dd>
+                {% else %}
+                <dd class="text-timbro dark:text-red-300">{{ t('messages.birth_date_resolver.no_plausible_date') }}</dd>
+                {% endif %}
+            </div>
+        </dl>
+
+        <p class="text-sm text-salvia dark:text-salvia-bright">{{ t('messages.birth_date_resolver.tiebreak_note') }}</p>
+    </div>
+    {% endblock %}
+</div>
+{% endblock %}
