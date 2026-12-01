@@ -11,6 +11,7 @@ pub mod locale;
 pub mod omocodia;
 pub mod testing;
 pub mod translator;
+pub mod validation_rule;
 pub mod web;
 
 use laravel::Application;
