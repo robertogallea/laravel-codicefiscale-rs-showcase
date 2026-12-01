@@ -1,0 +1,72 @@
+{% extends "layouts.feature_page" %}
+
+{% block heading %}{{ t('messages.omocodia.heading') }}{% endblock %}
+{% block tagline %}{{ t('messages.omocodia.tagline') }}{% endblock %}
+
+{% block body %}
+<div class="mt-6 max-w-2xl space-y-6">
+    <form method="get" action="/explore/omocodia" class="flex flex-wrap items-end gap-4">
+        <div class="min-w-64 flex-1">
+            <label for="omocodia-code" class="block text-sm font-medium">{{ t('messages.omocodia.code_label') }}</label>
+            <input
+                id="omocodia-code"
+                name="code"
+                type="text"
+                value="{{ code }}"
+                autocomplete="off"
+                class="mt-1 w-full rounded-md border border-filigrana bg-pergamena px-3 py-2 font-mono dark:border-filigrana-night dark:bg-pergamena-panel"
+            >
+        </div>
+        <button type="submit" class="rounded-md bg-bosco px-4 py-2 font-medium text-pergamena hover:bg-bosco/90 dark:bg-salvia-bright dark:text-bosco-night">{{ t('messages.omocodia.load') }}</button>
+    </form>
+
+    {% if not loaded %}
+        <p role="alert" class="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-200">{{ t('messages.omocodia.invalid_format') }}</p>
+    {% else %}
+        <dl class="divide-y divide-filigrana text-sm dark:divide-filigrana-night">
+            <div class="flex justify-between gap-4 py-2">
+                <dt class="text-salvia dark:text-salvia-bright">{{ t('messages.omocodia.canonical_form') }}</dt>
+                <dd class="font-mono">{{ loaded.canonical }}</dd>
+            </div>
+            <div class="flex justify-between gap-4 py-2">
+                <dt class="text-salvia dark:text-salvia-bright">{{ t('messages.omocodia.level') }}</dt>
+                <dd>{{ loaded.level }} / 7</dd>
+            </div>
+        </dl>
+
+        <ul class="space-y-3">
+            {% for switch in loaded.switches %}
+                <li>
+                    <a
+                        href="{{ switch.href }}"
+                        role="switch"
+                        data-position="{{ switch.key }}" aria-checked="{{ 'true' if switch.on else 'false' }}"
+                        class="group flex items-center gap-3"
+                    >
+                        <span aria-hidden="true" class="relative inline-block h-5 w-9 rounded-full transition {{ 'bg-bosco dark:bg-salvia-bright' if switch.on else 'bg-filigrana dark:bg-filigrana-night' }}">
+                            <span class="absolute top-0.5 h-4 w-4 rounded-full bg-pergamena shadow transition {{ 'left-[1.125rem]' if switch.on else 'left-0.5' }}"></span>
+                        </span>
+                        <span class="text-sm">{{ t(switch.label_key) }}</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+
+        <dl class="divide-y divide-filigrana text-sm dark:divide-filigrana-night">
+            <div class="flex justify-between gap-4 py-2">
+                <dt class="text-salvia dark:text-salvia-bright">{{ t('messages.omocodia.variant') }}</dt>
+                <dd class="font-mono">{{ loaded.variant }}</dd>
+            </div>
+            <div class="flex justify-between gap-4 py-2">
+                <dt class="text-salvia dark:text-salvia-bright">{{ t('messages.omocodia.equivalent') }}</dt>
+                <dd>
+                    <span
+                        data-equivalent="{{ 'yes' if loaded.equivalent else 'no' }}"
+                        class="rounded-full px-2 py-0.5 text-xs font-medium {{ 'bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200' if loaded.equivalent else 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200' }}"
+                    >{{ t('messages.omocodia.yes') if loaded.equivalent else t('messages.omocodia.no') }}</span>
+                </dd>
+            </div>
+        </dl>
+    {% endif %}
+</div>
+{% endblock %}

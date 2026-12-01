@@ -8,6 +8,7 @@ pub mod freshness;
 pub mod hero;
 pub mod layout;
 pub mod locale;
+pub mod omocodia;
 pub mod testing;
 pub mod translator;
 pub mod web;

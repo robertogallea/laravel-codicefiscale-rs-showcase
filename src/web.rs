@@ -5,7 +5,7 @@ use laravel::routing::Router;
 use laravel::view::View;
 
 use crate::hero::{self, CalculateState, Mode};
-use crate::locale;
+use crate::{locale, omocodia};
 
 /// The routes of the `web` middleware group.
 pub fn routes(route: &mut Router) {
@@ -13,6 +13,7 @@ pub fn routes(route: &mut Router) {
     route.get("/locale/{locale}", locale::switch);
     route.get("/birthplaces", hero::birthplaces);
     route.post("/calculate", hero::calculate);
+    route.get("/explore/omocodia", omocodia::show);
 }
 
 /// The query of the home page: which tab of the hero tool is open.
