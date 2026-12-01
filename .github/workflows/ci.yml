@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all --check
+
+  clippy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      # Cargo fetches the two git dependencies (ADR-0002) here; no test does.
+      - run: cargo clippy --all-targets -- -D warnings
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # The built stylesheet is not committed. This downloads the pinned
+      # Tailwind CLI (checksum verified) and proves the CSS still builds.
+      - uses: actions/cache@v4
+        with:
+          path: bin
+          key: tailwind-${{ hashFiles('scripts/build-css.sh') }}
+      - run: scripts/build-css.sh
+      - run: test -s public/css/app.css
+      # The committed fixture dataset must be what its generator writes.
+      - run: cargo run --example build_fixture_dataset
+      - run: git diff --exit-code tests/fixtures/places.json
+      # The tests boot the app against the committed fixture dataset and
+      # never touch the network.
+      - run: cargo test
