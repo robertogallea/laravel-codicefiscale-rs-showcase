@@ -84,30 +84,31 @@ pub async fn show(
     }
 }
 
+/// What `code` shows on `date`; `None` is a blank or unparseable date.
 fn resolve(
     repository: &dyn BirthPlaceRepository,
     code: &'static str,
     date: Option<Date>,
 ) -> Resolution {
-    let status = |status| Resolution {
+    let without_place = |status| Resolution {
         code,
         status,
         name: None,
         province: None,
     };
     let Some(date) = date else {
-        return status("no_date");
+        return without_place("no_date");
     };
     let code_value: BirthPlaceCode = code.parse().expect("a well-formed code");
     if repository.eras(&code_value).is_empty() {
-        return status("never_existed");
+        return without_place("never_existed");
     }
     match repository.find(&code_value, date) {
-        None => status("not_valid_on_date"),
+        None => without_place("not_valid_on_date"),
         Some(place) => Resolution {
             name: Some(place.name().to_owned()),
             province: place.province().map(str::to_owned),
-            ..status("valid")
+            ..without_place("valid")
         },
     }
 }
