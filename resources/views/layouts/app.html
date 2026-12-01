@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="{{ locale }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <title>{{ app_name }}{% block title %}{% endblock %}</title>
+
+    <script src="/js/theme.js"></script>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/htmx.min.js" defer></script>
+    <script src="/js/alpine.min.js" defer></script>
+</head>
+<body class="min-h-screen bg-sfondo font-sans text-inchiostro dark:bg-bosco-night dark:text-avorio" hx-headers='{"X-CSRF-TOKEN": "{{ csrf_token() }}"}'>
+    <header class="border-b border-filigrana dark:border-filigrana-night">
+        <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-4">
+            <a
+                href="/"
+                class="flex items-center gap-3 text-lg font-semibold text-inchiostro dark:text-avorio"
+                aria-label="{{ t('messages.nav.back_to_hero') }}"
+            >
+                {% include "components.tessera_mark" %}
+                {{ app_name }}
+            </a>
+
+            <div class="flex items-center gap-4 text-sm">
+                <a
+                    href="{{ twin_url }}"
+                    class="font-mono text-xs uppercase tracking-[0.15em] text-salvia hover:text-bosco dark:text-salvia-bright dark:hover:text-avorio"
+                    rel="noopener"
+                    data-twin
+                >{{ t('messages.nav.twin') }} &nearr;</a>
+
+                <nav class="flex items-center gap-2" aria-label="{{ t('messages.nav.language') }}">
+                    {% for code in ["en", "it"] %}
+                        {% if code == locale %}
+                            <a href="/locale/{{ code }}" aria-current="true" class="font-semibold">{{ code | upper }}</a>
+                        {% else %}
+                            <a href="/locale/{{ code }}" class="text-salvia dark:text-salvia-bright">{{ code | upper }}</a>
+                        {% endif %}
+                        {% if not loop.last %}<span class="text-filigrana dark:text-filigrana-night">/</span>{% endif %}
+                    {% endfor %}
+                </nav>
+
+                <div class="relative" x-data="themeMenu()" @click.outside="open = false" @keydown.escape="open = false">
+                    <button
+                        type="button"
+                        class="rounded-md border border-filigrana px-2 py-1 text-salvia hover:text-bosco dark:border-filigrana-night dark:text-salvia-bright dark:hover:text-avorio"
+                        aria-haspopup="menu"
+                        :aria-expanded="open"
+                        @click="open = !open"
+                    >{{ t('messages.theme.label') }}</button>
+                    <div
+                        x-show="open"
+                        x-cloak
+                        role="menu"
+                        class="absolute right-0 z-10 mt-2 w-36 rounded-md border border-filigrana bg-pergamena py-1 shadow-lg dark:border-filigrana-night dark:bg-pergamena-panel"
+                    >
+                        {% for appearance in ["light", "dark", "system"] %}
+                            <button
+                                type="button"
+                                role="menuitemradio"
+                                class="block w-full px-3 py-1.5 text-left hover:bg-filigrana/60 dark:hover:bg-bosco-night"
+                                :class="theme === '{{ appearance }}' ? 'font-semibold' : ''"
+                                :aria-checked="theme === '{{ appearance }}'"
+                                @click="choose('{{ appearance }}')"
+                            >{{ t('messages.theme.' ~ appearance) }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="mx-auto max-w-5xl px-6 py-10">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="mx-auto max-w-5xl px-6 pb-10">
+        {% if data_date %}
+            <p class="text-sm text-salvia dark:text-salvia-bright">{{ t('messages.footer.data_freshness', date=data_date) }}</p>
+        {% endif %}
+    </footer>
+</body>
+</html>

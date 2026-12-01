@@ -1,0 +1,5 @@
+/target
+/.env
+/bin
+/public/css/app.css
+/storage
