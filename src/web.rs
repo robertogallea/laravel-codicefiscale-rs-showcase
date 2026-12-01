@@ -25,8 +25,5 @@ struct HomeQuery {
 /// The home page: the demonstration card with the hero tool, and the
 /// nine-feature list.
 async fn home(Query(query): Query<HomeQuery>) -> View {
-    hero::page(
-        Mode::from_query(Some(&query.mode)),
-        &CalculateState::default(),
-    )
+    hero::page(Mode::from_query(&query.mode), &CalculateState::default())
 }

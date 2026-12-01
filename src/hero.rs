@@ -31,8 +31,8 @@ pub enum Mode {
 
 impl Mode {
     /// The `?mode=` value of the tab; anything but `decode` is Calculate.
-    pub fn from_query(value: Option<&str>) -> Self {
-        if value == Some("decode") {
+    pub fn from_query(value: &str) -> Self {
+        if value == "decode" {
             Self::Decode
         } else {
             Self::Calculate
@@ -101,6 +101,11 @@ struct CalculateForm {
     birth_place_code: Option<String>,
 }
 
+/// What a message calls a field: its label in the visitor's locale, lower case.
+fn field_label(locale: Locale, field: &str) -> String {
+    translator::translate(locale, &format!("messages.hero.fields.{field}"), &[]).to_lowercase()
+}
+
 fn rules(locale: Locale) -> Rules {
     let required = || Rule::required().message(translator::validation_message(locale, "required"));
     let name = || {
@@ -138,8 +143,7 @@ fn rules(locale: Locale) -> Rules {
             ],
         );
     for field in ["first_name", "last_name", "birth_date", "gender"] {
-        let label = translator::translate(locale, &format!("messages.hero.fields.{field}"), &[]);
-        rules = rules.label(field, label.to_lowercase());
+        rules = rules.label(field, field_label(locale, field));
     }
     rules
 }
@@ -204,11 +208,8 @@ pub async fn calculate(places: Inject<BirthPlaces>, request: Request) -> laravel
             None => {
                 state.errors.insert(
                     "birth_date".to_owned(),
-                    translator::validation_message(locale, "date").replace(
-                        ":attribute",
-                        &translator::translate(locale, "messages.hero.fields.birth_date", &[])
-                            .to_lowercase(),
-                    ),
+                    translator::validation_message(locale, "date")
+                        .replace(":attribute", &field_label(locale, "birth_date")),
                 );
             }
         }
