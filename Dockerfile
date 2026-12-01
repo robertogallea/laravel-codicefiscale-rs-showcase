@@ -25,17 +25,23 @@ RUN scripts/build-css.sh \
 FROM debian:bookworm-slim AS dataset
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates \
+    && apt-get install -y --no-install-recommends ca-certificates python3-minimal \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
 COPY --from=builder /app/target/release/codice-fiscale-studio /usr/local/bin/codice-fiscale-studio
+COPY docker/istat-mirror-shim.py /usr/local/share/istat-mirror-shim.py
 
-ENV CODICEFISCALE_SOURCE_MUNICIPALITIES=https://github.com/robertogallea/laravel-codicefiscale-showcase/releases/download/anpr-sources/ANPR_archivio_comuni.csv \
-    CODICEFISCALE_SOURCE_SUPPRESSED_MUNICIPALITIES=https://github.com/robertogallea/laravel-codicefiscale-showcase/releases/download/anpr-sources/ISTAT_comuni_soppressi.json \
-    CODICEFISCALE_SOURCE_COUNTRIES=https://github.com/robertogallea/laravel-codicefiscale-showcase/releases/download/anpr-sources/tabella_2_statiesteri.xlsx \
-    CODICEFISCALE_SOURCE_HISTORICAL_COUNTRIES=https://github.com/robertogallea/laravel-codicefiscale-showcase/releases/download/anpr-sources/ISTAT_storico_paesi_esteri.json \
+# The adapter downloads the ISTAT suppressed-comuni report as pages over POST,
+# and the mirror holds it as one static file, so a local shim
+# (docker/istat-mirror-shim.py) pages the mirrored file. The other three
+# sources are plain GETs and point at the release assets directly.
+ENV ASSETS=https://github.com/robertogallea/laravel-codicefiscale-showcase/releases/download/anpr-sources
+ENV CODICEFISCALE_SOURCE_MUNICIPALITIES=${ASSETS}/ANPR_archivio_comuni.csv \
+    CODICEFISCALE_SOURCE_SUPPRESSED_MUNICIPALITIES=http://127.0.0.1:8099/ISTAT_comuni_soppressi.json \
+    CODICEFISCALE_SOURCE_COUNTRIES=${ASSETS}/tabella_2_statiesteri.xlsx \
+    CODICEFISCALE_SOURCE_HISTORICAL_COUNTRIES=${ASSETS}/ISTAT_storico_paesi_esteri.json \
     CODICEFISCALE_DATASET_PATH=/app/storage/codicefiscale/places.json
 
 # Changing this value invalidates the layer below, so the weekly refresh
@@ -44,7 +50,10 @@ ENV CODICEFISCALE_SOURCE_MUNICIPALITIES=https://github.com/robertogallea/laravel
 ARG DATASET_REFRESH=none
 RUN mkdir -p /app/storage/codicefiscale \
     && echo "dataset refresh: ${DATASET_REFRESH}" \
+    && (python3 /usr/local/share/istat-mirror-shim.py 8099 "$ASSETS" & echo $! > /tmp/shim.pid) \
+    && sleep 1 \
     && codice-fiscale-studio codice-fiscale:update-places \
+    && kill "$(cat /tmp/shim.pid)" \
     && test -s "$CODICEFISCALE_DATASET_PATH"
 
 
