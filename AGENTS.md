@@ -1,0 +1,31 @@
+# AGENTS.md
+
+Guidance for AI coding agents working in this repository.
+
+## Project
+
+`robertogallea/laravel-codicefiscale-rs-showcase` ("Codice Fiscale Studio · Rust") is a Laravel for Rust showcase of the `codicefiscale` and `laravel-codicefiscale` crates (`robertogallea/laravel-codicefiscale-rs`). It is the feature-parity twin of the PHP showcase `robertogallea/laravel-codicefiscale-showcase`: same pages, same paths, same story. The spec is issue #1.
+
+## Conventions
+
+- Rust edition 2024. Laravel for Rust is a beta: read its source in `~/.cargo/registry/src/*/laravel-rust-*/` rather than trusting memory.
+- Frontend is MiniJinja + HTMX + Alpine, styled with the Tailwind standalone CLI; no Node toolchain (ADR-0001).
+- Both crates come from git until the adapter is published (ADR-0002).
+- Tests go through the HTTP seam: boot the app under `#[laravel::test]` against the committed fixture dataset and drive it like a browser. Never download birthplace data in tests or CI.
+- Before committing run `cargo fmt --all`, `cargo clippy --all-targets -- -D warnings` and `cargo test`.
+- Read `CONTEXT.md` and the relevant `docs/adr/*.md` before making changes; use the glossary's terms exactly. See `docs/agents/domain.md`.
+- Commit messages never mention authors: no `Co-Authored-By:` trailers or similar attribution lines.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live on GitHub (`robertogallea/laravel-codicefiscale-rs-showcase`), via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
