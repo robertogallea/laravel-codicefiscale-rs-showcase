@@ -1,0 +1,41 @@
+{# The frame of every feature page: eyebrow, heading, tagline, the page's own
+   body, and the Previous / Back to the card / Next rail. A page extends it and
+   fills the `heading`, `tagline` and `body` blocks; its handler passes `frame`
+   (see `features::frame`). #}
+{% extends "layouts.app" %}
+
+{% block title %} · {{ t(frame.feature.heading_key) }}{% endblock %}
+
+{% block content %}
+<div>
+    <div class="flex items-baseline gap-2 font-mono text-xs uppercase tracking-[0.2em] text-salvia dark:text-salvia-bright">
+        <span>{{ t('messages.nav.quadro', code=frame.feature.quadro) }}</span>
+        <span aria-hidden="true">&middot;</span>
+        <span>{{ t('messages.nav.position', position=frame.position, total=frame.total) }}</span>
+    </div>
+
+    <div class="mt-4">
+        <h1 class="text-3xl font-semibold sm:text-4xl">{% block heading %}{% endblock %}</h1>
+        <p class="mt-2 max-w-2xl font-serif text-inchiostro/80 dark:text-avorio/80">{% block tagline %}{% endblock %}</p>
+
+        {% block body %}{% endblock %}
+    </div>
+
+    <nav aria-label="{{ t('messages.nav.label') }}" class="mt-16 flex items-stretch justify-between gap-4 border-t border-filigrana pt-6 dark:border-filigrana-night">
+        <a href="{{ frame.prev.path }}" class="group flex-1">
+            <span class="block font-mono text-[10px] uppercase tracking-[0.2em] text-salvia dark:text-salvia-bright">&larr; {{ t('messages.nav.prev') }}</span>
+            <span class="mt-1 block font-medium text-inchiostro group-hover:text-bosco dark:text-avorio dark:group-hover:text-salvia-bright">{{ t(frame.prev.heading_key) }}</span>
+        </a>
+
+        <a
+            href="/" data-rail="back"
+            class="hidden flex-none items-center px-4 font-mono text-xs uppercase tracking-[0.2em] text-salvia hover:text-bosco sm:flex dark:text-salvia-bright dark:hover:text-avorio"
+        >{{ t('messages.nav.back_to_hero') }}</a>
+
+        <a href="{{ frame.next.path }}" class="group flex-1 text-right">
+            <span class="block font-mono text-[10px] uppercase tracking-[0.2em] text-salvia dark:text-salvia-bright">{{ t('messages.nav.next') }} &rarr;</span>
+            <span class="mt-1 block font-medium text-inchiostro group-hover:text-bosco dark:text-avorio dark:group-hover:text-salvia-bright">{{ t(frame.next.heading_key) }}</span>
+        </a>
+    </nav>
+</div>
+{% endblock %}
