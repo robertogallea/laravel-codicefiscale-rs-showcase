@@ -1,0 +1,49 @@
+{% extends "layouts.feature_page" %}
+{% from "components.breakdown" import breakdown with context %}
+
+{% block heading %}{{ t('messages.repository_swap.heading') }}{% endblock %}
+{% block tagline %}{{ t('messages.repository_swap.tagline') }}{% endblock %}
+
+{% block body %}
+<div class="mt-6 max-w-2xl space-y-6">
+    <p role="note" class="rounded-md border border-filigrana bg-pergamena px-4 py-3 text-sm dark:border-filigrana-night dark:bg-pergamena-panel">{{ t('messages.repository_swap.demo_notice') }}</p>
+
+    <div class="text-sm">
+        <span class="text-salvia dark:text-salvia-bright">{{ t('messages.repository_swap.code_label') }}:</span>
+        <span class="font-mono" data-demonstration-code>{{ code }}</span>
+    </div>
+
+    <div role="radiogroup" aria-label="{{ t('messages.repository_swap.repository_label') }}" class="inline-flex overflow-hidden rounded-md border border-filigrana text-sm dark:border-filigrana-night">
+        {% for key in ["real", "demo"] %}
+            <a
+                href="/explore/repositories?repository={{ key }}"
+                role="radio"
+                data-repository="{{ key }}" aria-checked="{{ 'true' if repository == key else 'false' }}"
+                class="px-4 py-2 {{ 'bg-bosco text-pergamena dark:bg-salvia-bright dark:text-bosco-night' if repository == key else 'hover:bg-filigrana/40 dark:hover:bg-pergamena-panel' }}"
+            >{{ t('messages.repository_swap.' ~ key ~ '_label') }}</a>
+        {% endfor %}
+    </div>
+
+    {% if resolved.error %}
+        <div class="max-w-lg rounded-md border border-timbro bg-timbro/10 px-4 py-3 text-timbro dark:border-red-300 dark:text-red-300" role="alert" data-decode-error>{{ resolved.error }}</div>
+    {% elif resolved.result %}
+        <div class="space-y-4" data-decode-result>
+            {{ breakdown(resolved.result.code) }}
+            <dl class="max-w-lg divide-y divide-filigrana text-sm dark:divide-filigrana-night">
+                <div class="flex justify-between gap-4 py-2">
+                    <dt class="text-salvia dark:text-salvia-bright">{{ t('messages.decode.result.gender') }}</dt>
+                    <dd data-decoded="gender">{{ t('messages.decode.result.gender_' ~ resolved.result.gender) }}</dd>
+                </div>
+                <div class="flex justify-between gap-4 py-2">
+                    <dt class="text-salvia dark:text-salvia-bright">{{ t('messages.decode.result.birth_date') }}</dt>
+                    <dd data-decoded="birth_date">{{ resolved.result.birth_date }}</dd>
+                </div>
+                <div class="flex justify-between gap-4 py-2">
+                    <dt class="text-salvia dark:text-salvia-bright">{{ t('messages.decode.result.birth_place') }}</dt>
+                    <dd data-decoded="birth_place">{% if resolved.result.birth_place %}{{ resolved.result.birth_place }}{% else %}{{ t('messages.decode.result.birth_place_unknown') }}{% endif %}</dd>
+                </div>
+            </dl>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -8,7 +8,10 @@
 
 use std::sync::Arc;
 
-use codicefiscale::{BirthPlaceCode, CodiceFiscale, Gender, Generator, Parser, Person, Validator};
+use codicefiscale::{
+    BirthPlaceCode, BirthPlaceRepository, CodiceFiscale, Gender, Generator, Parser, Person,
+    Validator,
+};
 use laravel::container::Inject;
 use laravel::http::{Query, Request};
 use laravel::time::civil::Date;
@@ -286,6 +289,12 @@ impl DecodeState {
     /// parses it with the reference date resolved as of today. A blank input
     /// is nothing to show.
     pub fn of(input: &str, places: &BirthPlaces, locale: Locale) -> Self {
+        Self::against(input, places.current(), locale)
+    }
+
+    /// As [`of`](Self::of), against any repository: the Repository-swap page
+    /// decodes through the Demo repository with the same error presentation.
+    pub fn against(input: &str, repository: Arc<dyn BirthPlaceRepository>, locale: Locale) -> Self {
         let mut state = Self {
             input: input.trim().to_owned(),
             ..Self::default()
@@ -294,7 +303,6 @@ impl DecodeState {
             return state;
         }
 
-        let repository: Arc<_> = places.current();
         let parser = Parser::new(repository, laravel::now().date());
         let validator = Validator::with_parser(parser);
         let result = validator.validate(&state.input);
