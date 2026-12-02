@@ -9,6 +9,13 @@ app=codice-fiscale-studio
 export SERVER_PORT="${PORT:-10000}"
 export SERVER_HOST="${SERVER_HOST:-0.0.0.0}"
 
+# Render's generated APP_KEY is bare base64 (256 bits); the framework wants
+# the `base64:` form and answers every page but /up with a 500 otherwise.
+case "${APP_KEY:-}" in
+  "" | base64:*) ;;
+  *) export APP_KEY="base64:$APP_KEY" ;;
+esac
+
 # Migrations and the production seeder arrive with the People directory.
 # Until the binary has them, the steps are skipped rather than failing.
 commands="$($app list 2>/dev/null || true)"

@@ -1,0 +1,13 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/publish-and-deploy.yml
+    permissions:
+      contents: read
+      packages: write
+    secrets: inherit
