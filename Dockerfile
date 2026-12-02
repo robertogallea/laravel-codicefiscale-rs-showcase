@@ -51,7 +51,7 @@ ARG DATASET_REFRESH=none
 RUN mkdir -p /app/storage/codicefiscale \
     && echo "dataset refresh: ${DATASET_REFRESH}" \
     && (python3 /usr/local/share/istat-mirror-shim.py 8099 "$ASSETS" & echo $! > /tmp/shim.pid) \
-    && sleep 1 \
+    && for i in $(seq 50); do python3 -c "import socket; socket.create_connection(('127.0.0.1', 8099), 1).close()" 2>/dev/null && break; sleep 0.2; done \
     && codice-fiscale-studio codice-fiscale:update-places \
     && kill "$(cat /tmp/shim.pid)" \
     && test -s "$CODICEFISCALE_DATASET_PATH"
@@ -77,7 +77,8 @@ RUN chmod +x /usr/local/bin/entrypoint \
 ENV APP_ENV=production \
     APP_DEBUG=false \
     SERVER_HOST=0.0.0.0 \
-    PORT=10000
+    PORT=10000 \
+    CODICEFISCALE_DATASET_PATH=/app/storage/codicefiscale/places.json
 
 USER app
 

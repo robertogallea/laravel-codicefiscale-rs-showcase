@@ -29,7 +29,6 @@ wait_for_up() {
 
 check() {
   wait_for_up
-  curl -fsS "http://localhost:$port/up" >/dev/null
   # Into a variable: `grep -q` closing the pipe early would fail curl under pipefail.
   body="$(curl -fsS "http://localhost:$port/")"
   grep -q "Codice Fiscale Studio" <<<"$body"
@@ -39,3 +38,13 @@ check() {
 check "first start"
 docker restart "$container" >/dev/null
 check "after restart"
+
+# The image's own dataset is the one it loads when no path is overridden: the
+# footer shows the source date only when a dataset is loaded.
+docker rm -f "$container" >/dev/null
+container="$(docker run -d --rm -p "$port:$port" -e "PORT=$port" \
+  -e APP_KEY=base64:Yxel+g8BIV5fFM2qEGwc0xVyFvM6HUvDochVV4eYzVM= "$image")"
+wait_for_up
+body="$(curl -fsS "http://localhost:$port/")"
+grep -q "Birthplace data as of" <<<"$body"
+echo "baked dataset: loaded"

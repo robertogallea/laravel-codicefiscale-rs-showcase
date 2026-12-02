@@ -11,7 +11,7 @@ export SERVER_HOST="${SERVER_HOST:-0.0.0.0}"
 
 # Migrations and the production seeder arrive with the People directory.
 # Until the binary has them, the steps are skipped rather than failing.
-commands="$($app list 2>/dev/null)"
+commands="$($app list 2>/dev/null || true)"
 if printf '%s\n' "$commands" | grep -q '^ *migrate  '; then
   $app migrate --force
 fi
