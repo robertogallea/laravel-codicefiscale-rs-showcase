@@ -102,11 +102,11 @@ struct CalculateForm {
 }
 
 /// What a message calls a field: its label in the visitor's locale, lower case.
-fn field_label(locale: Locale, field: &str) -> String {
+pub(crate) fn field_label(locale: Locale, field: &str) -> String {
     translator::translate(locale, &format!("messages.hero.fields.{field}"), &[]).to_lowercase()
 }
 
-fn rules(locale: Locale) -> Rules {
+pub(crate) fn rules(locale: Locale) -> Rules {
     let required = || Rule::required().message(translator::validation_message(locale, "required"));
     let name = || {
         [

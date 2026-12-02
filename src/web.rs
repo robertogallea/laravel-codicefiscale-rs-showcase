@@ -5,7 +5,7 @@ use laravel::routing::Router;
 use laravel::view::View;
 
 use crate::hero::{self, CalculateState, Mode};
-use crate::{locale, omocodia, people};
+use crate::{locale, omocodia, people, people_create};
 
 /// The routes of the `web` middleware group.
 pub fn routes(route: &mut Router) {
@@ -15,6 +15,8 @@ pub fn routes(route: &mut Router) {
     route.post("/calculate", hero::calculate);
     route.get("/explore/omocodia", omocodia::show);
     route.get("/people", people::index);
+    route.get("/people/create", people_create::show);
+    route.post("/people", people_create::store);
     route.get("/people/{id}", people::show);
 }
 
