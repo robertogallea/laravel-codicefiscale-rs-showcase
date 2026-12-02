@@ -70,14 +70,20 @@ COPY --from=builder --chown=app:app /app/public ./public
 COPY --from=dataset --chown=app:app /app/storage ./storage
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint
 RUN chmod +x /usr/local/bin/entrypoint \
-    && mkdir -p storage/framework storage/logs \
+    && mkdir -p storage/framework storage/logs storage/app \
     && chown -R app:app storage
 
-# APP_KEY is not baked in: the host provides it (Render generates it).
+# APP_KEY is not baked in: the host provides it (Render generates it). The
+# People directory's SQLite file lives in storage/app (the directory above,
+# owned by the runtime user), as in .env.example and ADR-0003; the container's
+# disk is ephemeral, so the entrypoint migrates and seeds on every start. The
+# two variables are inert in a binary built without the database.
 ENV APP_ENV=production \
     APP_DEBUG=false \
     SERVER_HOST=0.0.0.0 \
     PORT=10000 \
+    DB_CONNECTION=sqlite \
+    DATABASE_URL=sqlite://storage/app/database.sqlite?mode=rwc \
     CODICEFISCALE_DATASET_PATH=/app/storage/codicefiscale/places.json
 
 USER app

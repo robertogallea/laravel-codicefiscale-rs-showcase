@@ -16,13 +16,17 @@ case "${APP_KEY:-}" in
   *) export APP_KEY="base64:$APP_KEY" ;;
 esac
 
-# Migrations and the production seeder arrive with the People directory.
-# Until the binary has them, the steps are skipped rather than failing.
+# Migrations and the production seeder arrive with the People directory (its
+# SQLite file is created on first use, DB_CONNECTION and DATABASE_URL are set
+# in the image). The binary lists its commands; a step it does not have is
+# skipped rather than failing, so the image also runs without the directory.
+# Each step is idempotent: the seeder (`people`) keys its rows on the code.
 commands="$($app list 2>/dev/null || true)"
 if printf '%s\n' "$commands" | grep -q '^ *migrate  '; then
   $app migrate --force
 fi
-# The production seeder is run here once it exists (a registered seeder
-# command, run after migrate).
+if printf '%s\n' "$commands" | grep -q '^ *db:seed  '; then
+  $app db:seed people --force
+fi
 
 exec $app serve

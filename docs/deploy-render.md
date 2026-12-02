@@ -7,6 +7,7 @@ Passaggi manuali, da fare una sola volta, per mettere online Codice Fiscale Stud
 - `.github/workflows/deploy.yml` (push su `main`) e `.github/workflows/refresh.yml` (settimanale, più avvio manuale) chiamano `publish-and-deploy.yml`: costruisce l'immagine, la pubblica su `ghcr.io/robertogallea/laravel-codicefiscale-rs-showcase` (tag `latest` e SHA del commit) e chiama il deploy hook di Render con `imgURL` impostato sul digest appena pubblicato. I servizi Render basati su immagine non si aggiornano da soli, e un tag `latest` non cambierebbe riferimento: per questo si passa il digest.
 - Il refresh settimanale ricostruisce lo stadio `dataset` del `Dockerfile` senza cache, così scarica di nuovo i file da `anpr-sources`, la release che il workflow del sito PHP aggiorna alle 03:00 UTC.
 - Se il segreto `RENDER_DEPLOY_HOOK_URL` manca, l'immagine viene comunque pubblicata (il primo push deve creare il pacchetto GHCR) e l'ultimo passaggio fallisce con un messaggio che nomina il segreto.
+- Con la rubrica People (SQLite), l'immagine imposta già `DB_CONNECTION` e `DATABASE_URL` (file in `storage/app`) e l'entrypoint, a ogni avvio, esegue `migrate` e il seeder `people`: il disco gratuito di Render è effimero, quindi il database si ricrea da zero e i tre profili di esempio tornano sempre, mai duplicati. Non serve alcuna variabile in `render.yaml`.
 
 ## Passaggi
 

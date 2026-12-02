@@ -3,12 +3,22 @@
 # dataset stands in for the real one. Usage: scripts/smoke-image.sh <image>
 #
 # Starts the container, asserts /up and / respond, restarts it and asserts they
-# respond again (migrate and seed must be idempotent).
+# respond again (migrate and seed must be idempotent). When the image has the
+# People directory (its binary lists `db:seed`), /people must list the three
+# seeded profiles, exactly three, before and after the restart. An image
+# without it (the infra stack alone) is checked on / and /up only.
 set -euo pipefail
 
 image="${1:?usage: scripts/smoke-image.sh <image>}"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 port="${SMOKE_PORT:-10000}"
+
+# The same probe the entrypoint uses: the directory arrives with `db:seed`.
+if docker run --rm --entrypoint codice-fiscale-studio "$image" list 2>/dev/null | grep -q '^ *db:seed  '; then
+  people=yes
+else
+  people=no
+fi
 
 container="$(docker run -d --rm \
   -p "$port:$port" -e "PORT=$port" \
@@ -33,6 +43,18 @@ check() {
   body="$(curl -fsS "http://localhost:$port/")"
   grep -q "Codice Fiscale Studio" <<<"$body"
   echo "$1: /up and / respond"
+  if [ "$people" = yes ]; then check_people "$1"; fi
+}
+
+# The three profiles of the production seeder, each listed once, three rows in all.
+check_people() {
+  body="$(curl -fsS "http://localhost:$port/people")"
+  for code in RSSMRA85D12F205O BNCGLI90P63F839R VRDLCU78T01L219R; do
+    [ "$(grep -o "$code" <<<"$body" | wc -l)" -eq 1 ] || { echo "/people does not list $code exactly once" >&2; return 1; }
+  done
+  rows="$(grep -o 'href="/people/[0-9][0-9]*"' <<<"$body" | wc -l || true)"
+  [ "$rows" -eq 3 ] || { echo "/people lists $rows people, want 3" >&2; return 1; }
+  echo "$1: /people lists the three seeded profiles"
 }
 
 check "first start"
