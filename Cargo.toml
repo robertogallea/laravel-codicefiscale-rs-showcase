@@ -17,7 +17,7 @@ name = "codice-fiscale-studio"
 path = "src/main.rs"
 
 [dependencies]
-# Both from crates.io (ADR-0004), which superseded the git source of ADR-0002.
+# Both from crates.io (ADR-0004).
 codicefiscale = "0.1"
 # `model` brings the People record's `CodiceFiscaleColumn` (ADR-0003).
 laravel-codicefiscale = { version = "0.1", features = ["model"] }

@@ -36,6 +36,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: scripts/test-entrypoint.sh
       - run: scripts/test-render-deploy.sh
+      - run: scripts/test-check-crates-io.sh
       - run: scripts/check-crates-io.sh
       - name: Lint the workflows and scripts
         run: |
