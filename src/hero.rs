@@ -8,7 +8,10 @@
 
 use std::sync::Arc;
 
-use codicefiscale::{BirthPlaceCode, CodiceFiscale, Gender, Generator, Parser, Person, Validator};
+use codicefiscale::{
+    BirthPlaceCode, CodiceFiscale, Gender, Generator, MatchResult, Matcher, Parser, PartialPerson,
+    Person, PersonField, Validator,
+};
 use laravel::container::Inject;
 use laravel::http::{Query, Request};
 use laravel::time::civil::Date;
@@ -263,6 +266,8 @@ pub struct DecodeState {
     input: String,
     error: Option<String>,
     result: Option<Decoded>,
+    /// The person-matching form, only ever present beside a valid code.
+    matching: Option<MatchState>,
 }
 
 /// A valid code as the `Parser` reads it.
@@ -276,10 +281,163 @@ struct Decoded {
     omocodia: bool,
 }
 
+/// What the Decode tab's person-matching form shows: the values in its fields,
+/// the error of each field that failed and, once checked, a badge per field.
+#[derive(Debug, Default, Serialize)]
+pub struct MatchState {
+    first_name: String,
+    last_name: String,
+    birth_date: String,
+    /// `M`, `F` or empty for unspecified.
+    gender: String,
+    birth_place_code: String,
+    /// What the search box displays for the chosen place.
+    birth_place_label: String,
+    errors: std::collections::BTreeMap<String, String>,
+    /// `(field, status)` in display order; `None` until a check succeeded.
+    badges: Option<Vec<(&'static str, &'static str)>>,
+}
+
+/// The submitted person-matching form: the decoded code and the person's
+/// fields, each optional because a blank field is skipped.
+#[derive(Debug, Default, Deserialize, Serialize, Validate)]
+struct MatchForm {
+    cf: Option<String>,
+    first_name: Option<String>,
+    last_name: Option<String>,
+    birth_date: Option<String>,
+    gender: Option<String>,
+    birth_place_code: Option<String>,
+    /// What the search box showed, kept when the chosen place is malformed.
+    q: Option<String>,
+}
+
+/// The order the badges are listed in.
+const MATCH_FIELDS: [PersonField; 5] = [
+    PersonField::FirstName,
+    PersonField::LastName,
+    PersonField::BirthDate,
+    PersonField::BirthPlace,
+    PersonField::Gender,
+];
+
+fn status_of(field: PersonField, result: &MatchResult) -> &'static str {
+    if result.matched().contains(&field) {
+        "matched"
+    } else if result.mismatched().contains(&field) {
+        "mismatched"
+    } else {
+        "skipped"
+    }
+}
+
+/// `POST /decode/match`: decodes the submitted code again and compares it
+/// with the person the form describes. The match state is built here and
+/// nowhere else, so decoding another code (a GET) never carries badges over.
+pub async fn match_person(places: Inject<BirthPlaces>, request: Request) -> laravel::Result<View> {
+    let locale = locale::of(&request);
+    let htmx = request.header("hx-request").is_some();
+    let form: MatchForm = request.parse()?;
+    let text = |value: &Option<String>| value.as_deref().unwrap_or_default().trim().to_owned();
+
+    let mut decode = DecodeState::of(&text(&form.cf), &places, locale);
+    let mut failed = false;
+    if let Some(decoded) = &decode.result {
+        let repository: Arc<_> = places.current();
+        let mut state = MatchState {
+            first_name: text(&form.first_name),
+            last_name: text(&form.last_name),
+            birth_date: text(&form.birth_date),
+            gender: text(&form.gender),
+            birth_place_code: text(&form.birth_place_code),
+            ..MatchState::default()
+        };
+        state.birth_place_label =
+            birthplace_search::label_of(&*repository, &state.birth_place_code)
+                .unwrap_or_else(|| text(&form.q));
+
+        let mut person = PartialPerson::new();
+        if !state.first_name.is_empty() {
+            person = person.first_name(state.first_name.clone());
+        }
+        if !state.last_name.is_empty() {
+            person = person.last_name(state.last_name.clone());
+        }
+        // A blank date is skipped, never today.
+        if !state.birth_date.is_empty() {
+            match state.birth_date.parse::<Date>() {
+                Ok(date) => person = person.birth_date(date),
+                Err(_) => {
+                    state.errors.insert(
+                        "birth_date".to_owned(),
+                        translator::validation_message(locale, "date")
+                            .replace(":attribute", &field_label(locale, "birth_date")),
+                    );
+                }
+            }
+        }
+        if !state.birth_place_code.is_empty() {
+            match state.birth_place_code.parse::<BirthPlaceCode>() {
+                Ok(code) => person = person.birth_place(code),
+                Err(_) => {
+                    state.errors.insert(
+                        "birth_place_code".to_owned(),
+                        translator::translate(
+                            locale,
+                            "messages.hero.fields.birth_place_unresolved",
+                            &[],
+                        ),
+                    );
+                }
+            }
+        }
+        match state.gender.as_str() {
+            "M" => person = person.gender(Gender::Male),
+            "F" => person = person.gender(Gender::Female),
+            _ => {}
+        }
+
+        if state.errors.is_empty() {
+            let code: CodiceFiscale = decoded
+                .code
+                .parse()
+                .expect("a code the Validator accepts is well-formed");
+            let parser = Parser::new(repository, laravel::now().date());
+            let result = Matcher::with_parser(parser).compare(&code, person);
+            state.badges = Some(
+                MATCH_FIELDS
+                    .iter()
+                    .map(|field| (field.as_str(), status_of(*field, &result)))
+                    .collect(),
+            );
+        }
+        failed = !state.errors.is_empty();
+        decode.matching = Some(state);
+    }
+
+    let page = page_with_decode(Mode::Decode, &CalculateState::default(), &decode);
+    Ok(if htmx {
+        page.fragment("decode_panel")
+    } else if failed {
+        page.with_status(422)
+    } else {
+        page
+    })
+}
+
 impl DecodeState {
     /// Whether there is no code to decode.
     pub fn is_empty(&self) -> bool {
         self.input.is_empty()
+    }
+
+    /// Opens the person-matching form (the switch on, nothing checked yet),
+    /// but only beside a valid code: nothing match-related shows before one.
+    pub fn with_matching(mut self) -> Self {
+        if self.result.is_some() {
+            self.matching = Some(MatchState::default());
+        }
+        self
     }
 
     /// Validates `input` against the real repository and, when it is valid,
