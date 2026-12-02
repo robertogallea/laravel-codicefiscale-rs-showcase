@@ -11,7 +11,7 @@
         method="get"
         action="/explore/birth-date-resolver"
         hx-get="/explore/birth-date-resolver"
-        hx-trigger="input delay:400ms, change delay:400ms"
+        hx-trigger="input[target.name!='q'] delay:400ms, change delay:400ms"
         hx-target="#resolver-result"
         hx-swap="outerHTML"
         hx-replace-url="true"

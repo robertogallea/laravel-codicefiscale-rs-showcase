@@ -32,6 +32,13 @@ pub struct Params {
     birth_place_code: Option<String>,
 }
 
+/// What the form arrives with: 20 May, year 26, a maximum age of 120, Milan.
+const DEFAULT_MONTH: &str = "5";
+const DEFAULT_DAY: &str = "20";
+const DEFAULT_YEAR: &str = "26";
+const DEFAULT_MAX_AGE: &str = "120";
+const DEFAULT_BIRTH_PLACE: &str = "F205";
+
 /// What the form shows and what it resolved to.
 #[derive(Serialize)]
 struct Playground {
@@ -67,11 +74,15 @@ pub async fn show(
             default.to_owned()
         }
     };
-    let month = field("month", params.month, "5");
-    let day = field("day", params.day, "20");
-    let year = field("year", params.year, "26");
-    let max_age = field("max_age", params.max_age, "120");
-    let birth_place_code = field("birth_place_code", params.birth_place_code, "F205");
+    let month = field("month", params.month, DEFAULT_MONTH);
+    let day = field("day", params.day, DEFAULT_DAY);
+    let year = field("year", params.year, DEFAULT_YEAR);
+    let max_age = field("max_age", params.max_age, DEFAULT_MAX_AGE);
+    let birth_place_code = field(
+        "birth_place_code",
+        params.birth_place_code,
+        DEFAULT_BIRTH_PLACE,
+    );
 
     let repository = places.current();
     let birth_place_label =

@@ -41,8 +41,10 @@ async fn the_form_is_a_debounced_htmx_get_that_keeps_the_url_linkable(app: Appli
     app.get(PATH)
         .await
         .assert_see_html(r#"hx-get="/explore/birth-date-resolver""#)
-        .assert_see_html(r#"hx-trigger="input delay:400ms, change delay:400ms""#)
-        .assert_see_html(r#"hx-replace-url="true""#);
+        .assert_see_html(r#"hx-trigger="input[target.name!='q'] delay:400ms, change delay:400ms""#)
+        .assert_see_html(r#"hx-replace-url="true""#)
+        // The search box's own requests must not replace the URL.
+        .assert_see_html(r#"hx-replace-url="false""#);
 }
 
 #[laravel::test]
