@@ -1,0 +1,25 @@
+# Render Blueprint: a free web service running the image that the deploy
+# workflow pushes to GHCR. Image-backed services do not auto-deploy; the
+# workflows call the service's deploy hook with the new digest.
+services:
+  - type: web
+    name: laravel-codicefiscale-rs-showcase
+    runtime: image
+    image:
+      url: ghcr.io/robertogallea/laravel-codicefiscale-rs-showcase:latest
+    plan: free
+    healthCheckPath: /up
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      # Render generates bare base64; the entrypoint adds the `base64:` prefix.
+      - key: APP_KEY
+        generateValue: true
+      - key: SERVER_HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: "10000"
+      - key: SHOWCASE_TWIN_URL
+        value: https://laravel-codicefiscale-showcase.onrender.com

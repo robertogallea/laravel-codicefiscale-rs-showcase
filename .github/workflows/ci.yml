@@ -29,6 +29,19 @@ jobs:
       # Cargo fetches the two git dependencies (ADR-0002) here; no test does.
       - run: cargo clippy --all-targets -- -D warnings
 
+  # The shell seams: the entrypoint and the deploy-hook script, against fakes.
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/test-entrypoint.sh
+      - run: scripts/test-render-deploy.sh
+      - name: Lint the workflows and scripts
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
+          ./actionlint -color
+          shellcheck scripts/*.sh docker/entrypoint.sh
+
   test:
     runs-on: ubuntu-latest
     steps:
@@ -49,3 +62,34 @@ jobs:
       # The tests boot the app against the committed fixture dataset and
       # never touch the network.
       - run: cargo test
+
+  # Builds the real image (downloading the dataset from the GitHub release
+  # assets) and runs it against the committed fixture dataset, so the check
+  # itself needs no network.
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          push: false
+          tags: codice-fiscale-studio:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - run: scripts/smoke-image.sh codice-fiscale-studio:ci
+      - name: The built image holds a real dataset
+        run: |
+          id="$(docker create codice-fiscale-studio:ci)"
+          docker cp "$id:/app/storage/codicefiscale/places.json" /tmp/places.json
+          docker rm "$id"
+          python3 - <<'PY'
+          import json
+          d = json.load(open("/tmp/places.json"))
+          assert len(d["domestic"]) > 1000 and len(d["foreign"]) > 100, (len(d["domestic"]), len(d["foreign"]))
+          dates = d["header"]["sources"]
+          assert all(dates.values()), dates
+          print(len(d["domestic"]), len(d["foreign"]), dates)
+          PY

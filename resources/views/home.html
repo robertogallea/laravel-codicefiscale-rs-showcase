@@ -72,13 +72,130 @@
                         {% if calculate.code %}
                             <div class="mt-6" data-calculate-result>
                                 {{ breakdown(calculate.code) }}
+                                <a
+                                    href="/?mode=decode&amp;cf={{ calculate.code }}"
+                                    hx-get="/?mode=decode&amp;cf={{ calculate.code }}"
+                                    hx-target="#decode-panel"
+                                    hx-swap="outerHTML"
+                                    hx-push-url="true"
+                                    @click="mode = 'decode'"
+                                    class="mt-3 inline-block text-sm font-medium text-bosco hover:text-salvia dark:text-salvia-bright"
+                                >{{ t('messages.hero.calculate.verify') }} &rarr;</a>
                             </div>
                         {% endif %}
                     </div>
                     {% endblock %}
                 </div>
 
-                <div role="tabpanel" id="decode-panel" x-show="mode === 'decode'" x-cloak></div>
+                <div role="tabpanel" x-show="mode === 'decode'" x-cloak>
+                    {% block decode_panel %}
+                    <div id="decode-panel" class="mt-6">
+                        <form method="get" action="/" hx-get="/" hx-target="#decode-panel" hx-swap="outerHTML" hx-push-url="true" class="grid max-w-lg gap-4">
+                            <input type="hidden" name="mode" value="decode">
+                            {% if decode.matching %}<input type="hidden" name="match" value="1">{% endif %}
+                            <div>
+                                <label for="decode-cf" class="block text-sm font-medium">{{ t('messages.hero.decode.input') }}</label>
+                                <input id="decode-cf" name="cf" type="text" value="{{ decode.input }}" placeholder="{{ t('messages.hero.decode.input_placeholder') }}" autocomplete="off" spellcheck="false" class="mt-1 block w-full rounded-md border border-filigrana bg-sfondo px-3 py-2 font-mono uppercase dark:border-filigrana-night dark:bg-bosco-night">
+                            </div>
+                            <div>
+                                <button type="submit" class="rounded-md bg-bosco px-4 py-2 font-medium text-pergamena hover:bg-salvia dark:bg-salvia-bright dark:text-bosco-night">{{ t('messages.hero.decode.submit') }}</button>
+                            </div>
+                        </form>
+
+                        {% if decode.error %}
+                            <div class="mt-6 max-w-lg rounded-md border border-timbro bg-timbro/10 px-4 py-3 text-timbro dark:border-red-300 dark:text-red-300" role="alert" data-decode-error>{{ decode.error }}</div>
+                        {% elif decode.result %}
+                            <div class="mt-6 space-y-4" data-decode-result>
+                                {{ breakdown(decode.result.code) }}
+                                <dl class="max-w-lg divide-y divide-filigrana text-sm dark:divide-filigrana-night">
+                                    <div class="flex justify-between gap-4 py-2">
+                                        <dt class="text-salvia dark:text-salvia-bright">{{ t('messages.decode.result.gender') }}</dt>
+                                        <dd data-decoded="gender">{{ t('messages.decode.result.gender_' ~ decode.result.gender) }}</dd>
+                                    </div>
+                                    <div class="flex justify-between gap-4 py-2">
+                                        <dt class="text-salvia dark:text-salvia-bright">{{ t('messages.decode.result.birth_date') }}</dt>
+                                        <dd data-decoded="birth_date">{{ decode.result.birth_date }}</dd>
+                                    </div>
+                                    <div class="flex justify-between gap-4 py-2">
+                                        <dt class="text-salvia dark:text-salvia-bright">{{ t('messages.decode.result.birth_place') }}</dt>
+                                        <dd data-decoded="birth_place">{% if decode.result.birth_place %}{{ decode.result.birth_place }}{% else %}{{ t('messages.decode.result.birth_place_unknown') }}{% endif %}</dd>
+                                    </div>
+                                    <div class="flex justify-between gap-4 py-2">
+                                        <dt class="text-salvia dark:text-salvia-bright">{{ t('messages.decode.result.omocodia') }}</dt>
+                                        <dd data-decoded="omocodia" data-omocodia="{{ decode.result.omocodia }}">{{ t('messages.decode.result.yes') if decode.result.omocodia else t('messages.decode.result.no') }}</dd>
+                                    </div>
+                                </dl>
+                                <div class="max-w-lg" data-match-toggle>
+                                    <a
+                                        href="/?mode=decode&amp;cf={{ decode.result.code }}{% if not decode.matching %}&amp;match=1{% endif %}"
+                                        hx-get="/?mode=decode&amp;cf={{ decode.result.code }}{% if not decode.matching %}&amp;match=1{% endif %}"
+                                        hx-target="#decode-panel"
+                                        hx-swap="outerHTML"
+                                        hx-push-url="true"
+                                        role="switch"
+                                        aria-checked="{{ 'true' if decode.matching else 'false' }}"
+                                        class="inline-flex items-center gap-3 text-sm font-medium"
+                                    >
+                                        <span aria-hidden="true" class="relative h-5 w-9 rounded-full {{ 'bg-bosco dark:bg-salvia-bright' if decode.matching else 'bg-filigrana dark:bg-filigrana-night' }}">
+                                            <span class="absolute top-0.5 h-4 w-4 rounded-full bg-pergamena {{ 'left-[1.125rem]' if decode.matching else 'left-0.5' }}"></span>
+                                        </span>
+                                        {{ t('messages.decode.match.toggle') }}
+                                    </a>
+                                </div>
+
+                                {% if decode.matching %}
+                                    <form method="post" action="/decode/match" hx-post="/decode/match" hx-target="#decode-panel" hx-swap="outerHTML" class="grid max-w-lg gap-4" data-match-form>
+                                        <input type="hidden" name="_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="cf" value="{{ decode.result.code }}">
+
+                                        {% for field in ["first_name", "last_name"] %}
+                                            <div>
+                                                <label for="match-{{ field }}" class="block text-sm font-medium">{{ t('messages.hero.fields.' ~ field) }}</label>
+                                                <input id="match-{{ field }}" name="{{ field }}" type="text" value="{{ decode.matching[field] }}" class="mt-1 block w-full rounded-md border border-filigrana bg-sfondo px-3 py-2 dark:border-filigrana-night dark:bg-bosco-night">
+                                            </div>
+                                        {% endfor %}
+
+                                        <div>
+                                            <label for="match-birth_date" class="block text-sm font-medium">{{ t('messages.hero.fields.birth_date') }}</label>
+                                            <input id="match-birth_date" name="birth_date" type="date" value="{{ decode.matching.birth_date }}" class="mt-1 block w-full rounded-md border border-filigrana bg-sfondo px-3 py-2 dark:border-filigrana-night dark:bg-bosco-night">
+                                            {% if decode.matching.errors.birth_date %}<p class="mt-1 text-sm text-timbro dark:text-red-300" role="alert">{{ decode.matching.errors.birth_date }}</p>{% endif %}
+                                        </div>
+
+                                        <fieldset>
+                                            <legend class="block text-sm font-medium">{{ t('messages.hero.fields.gender') }}</legend>
+                                            <div class="mt-1 flex gap-6">
+                                                {% for value, key in [("", "decode.match.gender_unspecified"), ("M", "hero.fields.gender_male"), ("F", "hero.fields.gender_female")] %}
+                                                    <label class="flex items-center gap-2">
+                                                        <input type="radio" name="gender" value="{{ value }}" {% if decode.matching.gender == value %}checked{% endif %}>
+                                                        {{ t('messages.' ~ key) }}
+                                                    </label>
+                                                {% endfor %}
+                                            </div>
+                                        </fieldset>
+
+                                        {{ birthplace_box("match-birth_place", "birth_place_code", t('messages.hero.fields.birth_place'), decode.matching.birth_place_code, decode.matching.birth_place_label, decode.matching.errors.birth_place_code) }}
+
+                                        <div>
+                                            <button type="submit" class="rounded-md bg-bosco px-4 py-2 font-medium text-pergamena hover:bg-salvia dark:bg-salvia-bright dark:text-bosco-night">{{ t('messages.decode.match.submit') }}</button>
+                                        </div>
+                                    </form>
+
+                                    {% if decode.matching.badges %}
+                                        <dl class="max-w-lg divide-y divide-filigrana text-sm dark:divide-filigrana-night" data-match-result>
+                                            {% for badge in decode.matching.badges %}
+                                                <div class="flex justify-between gap-4 py-2" data-match-field="{{ badge[0] }}">
+                                                    <dt class="text-salvia dark:text-salvia-bright">{{ t('messages.hero.fields.' ~ badge[0]) }}</dt>
+                                                    <dd data-match-status="{{ badge[1] }}" class="rounded-full px-2 py-0.5 text-xs font-medium {{ {'matched': 'bg-bosco/15 text-bosco dark:text-salvia-bright', 'mismatched': 'bg-timbro/10 text-timbro dark:text-red-300', 'skipped': 'bg-filigrana text-inchiostro/70 dark:bg-filigrana-night dark:text-avorio/70'}[badge[1]] }}">{{ t('messages.decode.match.' ~ badge[1]) }}</dd>
+                                                </div>
+                                            {% endfor %}
+                                        </dl>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    {% endblock %}
+                </div>
             </div>
         </div>
     </div>
