@@ -4,7 +4,7 @@
 //! The codice fiscale is validated against its siblings with one
 //! `CodiceFiscaleMatchRule` entry per field, and the rules carry the visitor's
 //! locale (the rule's locale is part of the rules, not a request property, so
-//! they are built per request). Creation is limited to five a client address
+//! they are built per request). Creation is limited to five per client address
 //! per 600 s, counting only the creations that succeed.
 
 use std::collections::BTreeMap;

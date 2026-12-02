@@ -102,7 +102,7 @@ struct CalculateForm {
 }
 
 /// What a message calls a field: its label in the visitor's locale, lower case.
-pub(crate) fn field_label(locale: Locale, field: &str) -> String {
+fn field_label(locale: Locale, field: &str) -> String {
     translator::translate(locale, &format!("messages.hero.fields.{field}"), &[]).to_lowercase()
 }
 
