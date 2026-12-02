@@ -78,10 +78,10 @@ RUN chmod +x /usr/local/bin/entrypoint \
     && chown -R app:app storage
 
 # APP_KEY is not baked in: the host provides it (Render generates it). The
-# People directory's SQLite file lives in storage/app (the directory above,
-# owned by the runtime user), as in .env.example and ADR-0003; the container's
-# disk is ephemeral, so the entrypoint migrates and seeds on every start. The
-# two variables are inert in a binary built without the database.
+# People directory's SQLite file lives in storage/app (created above, owned by
+# the runtime user), with the two variables its .env.example sets. The
+# container's disk is ephemeral, so the entrypoint migrates and seeds on every
+# start. The variables are inert in a binary built without the database.
 ENV APP_ENV=production \
     APP_DEBUG=false \
     SERVER_HOST=0.0.0.0 \
