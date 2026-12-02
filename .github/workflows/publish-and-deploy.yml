@@ -25,7 +25,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    # One deploy at a time; a later push waits instead of racing the digest.
+    # One deploy at a time; runs are serialized, and only the newest pending one is kept.
     concurrency:
       group: render-deploy
       cancel-in-progress: false
@@ -58,4 +58,6 @@ jobs:
       # push has to create the GHCR package before Render can use it. The
       # script then fails with a message naming the secret.
       - name: Deploy the pushed digest to Render
-        run: scripts/render-deploy.sh "$IMAGE@${{ steps.push.outputs.digest }}"
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: scripts/render-deploy.sh "$IMAGE@$DIGEST"
