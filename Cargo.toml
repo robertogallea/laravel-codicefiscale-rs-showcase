@@ -17,12 +17,10 @@ name = "codice-fiscale-studio"
 path = "src/main.rs"
 
 [dependencies]
-# Both crates come from git until the adapter is published (ADR-0002): the
-# adapter depends on the core by path, so taking the core from crates.io would
-# put two incompatible copies in the build. Cargo.lock pins the commit.
-codicefiscale = { git = "https://github.com/robertogallea/laravel-codicefiscale-rs", branch = "main" }
+# Both from crates.io (ADR-0004).
+codicefiscale = "0.1"
 # `model` brings the People record's `CodiceFiscaleColumn` (ADR-0003).
-laravel-codicefiscale = { git = "https://github.com/robertogallea/laravel-codicefiscale-rs", branch = "main", features = ["model"] }
+laravel-codicefiscale = { version = "0.1", features = ["model"] }
 # MiniJinja views, no Inertia (ADR-0001); SQLite is the app's own driver
 # (ADR-0003).
 laravel-rust = { version = "0.1.2", default-features = false, features = ["minijinja", "database-sqlite"] }
