@@ -533,7 +533,8 @@ dependencies = [
 [[package]]
 name = "codicefiscale"
 version = "0.1.0"
-source = "git+https://github.com/robertogallea/laravel-codicefiscale-rs?branch=main#501690cf000b4305e320ffd775095cf2b89121ca"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1f2a805c94a9eaa7c95d061cfbd6fc05ee8d67166c6175f14dfac45903c50454"
 dependencies = [
  "calamine",
  "csv",
@@ -1713,7 +1714,8 @@ dependencies = [
 [[package]]
 name = "laravel-codicefiscale"
 version = "0.1.0"
-source = "git+https://github.com/robertogallea/laravel-codicefiscale-rs?branch=main#501690cf000b4305e320ffd775095cf2b89121ca"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "06af428b4f37cc108387b32ee589109d1a47df81365a132ceac0e207e0a0054b"
 dependencies = [
  "codicefiscale",
  "laravel-rust",

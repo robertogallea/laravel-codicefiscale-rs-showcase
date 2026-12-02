@@ -47,4 +47,4 @@ The output is deterministic, and CI fails if the committed file differs from it.
 
 ## CI
 
-`.github/workflows/ci.yml` runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`. The built stylesheet is not committed: the test job builds it with the pinned, checksum-verified Tailwind CLI to prove it still builds, and the container image will build it too. The two crates come from git `main` (ADR-0002), pinned by `Cargo.lock`.
+`.github/workflows/ci.yml` runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`. The built stylesheet is not committed: the test job builds it with the pinned, checksum-verified Tailwind CLI to prove it still builds, and the container image will build it too. The two crates come from crates.io (ADR-0004), pinned by `Cargo.lock`; the `scripts` job runs `scripts/check-crates-io.sh` to keep it so.
