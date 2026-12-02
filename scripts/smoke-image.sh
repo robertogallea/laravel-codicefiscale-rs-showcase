@@ -21,7 +21,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 port="${SMOKE_PORT:-10000}"
 
 # APP_URL as the Blueprint sets it, and its host (what the proxy sends as Host).
-app_url="$(sed -n 's/^ *value: *\(https\{0,1\}:\/\/[^ ]*\) *$/\1/p' <(grep -A1 -- '- key: APP_URL' "$root/render.yaml") | head -n1)"
+app_url="$(awk '/- key: APP_URL/ {f=1; next} f && /value:/ {print $2; exit}' "$root/render.yaml")"
 [ -n "$app_url" ] || { echo "render.yaml sets no APP_URL: TrustHosts would answer 400 on Render" >&2; exit 1; }
 host="${app_url#*://}"
 host="${host%%/*}"
@@ -36,16 +36,19 @@ else
 fi
 
 container="$(docker run -d --rm \
-  -p "$port:$port" -e "PORT=$port" -e "APP_URL=$app_url" \
+  -p "$port:$port" -e "PORT=$port" -e APP_ENV=production -e "APP_URL=$app_url" \
   -e APP_KEY=base64:Yxel+g8BIV5fFM2qEGwc0xVyFvM6HUvDochVV4eYzVM= \
   -e CODICEFISCALE_DATASET_PATH=/fixtures/places.json \
   -v "$root/tests/fixtures:/fixtures:ro" \
   "$image")"
 trap 'docker logs "$container" 2>&1 | tail -30 || true; docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
 
+# GET a path with the site's own Host, as the proxy sends it; fails on non-2xx.
+get() { curl -fsS -H "Host: $host" "http://localhost:$port$1"; }
+
 wait_for_up() {
   for _ in $(seq 1 30); do
-    if curl -fsS -H "Host: $host" "http://localhost:$port/up" >/dev/null 2>&1; then return 0; fi
+    if get /up >/dev/null 2>&1; then return 0; fi
     sleep 1
   done
   echo "/up did not answer within 30s" >&2
@@ -55,7 +58,7 @@ wait_for_up() {
 check() {
   wait_for_up
   # Into a variable: `grep -q` closing the pipe early would fail curl under pipefail.
-  body="$(curl -fsS -H "Host: $host" "http://localhost:$port/")"
+  body="$(get /)"
   grep -q "Codice Fiscale Studio" <<<"$body"
   echo "$1: /up and / respond"
   check_hosts "$1"
@@ -73,7 +76,7 @@ check_hosts() {
 
 # The three profiles of the production seeder, each listed once, three rows in all.
 check_people() {
-  body="$(curl -fsS -H "Host: $host" "http://localhost:$port/people")"
+  body="$(get /people)"
   for code in RSSMRA85D12F205O BNCGLI90P63F839R VRDLCU78T01L219R; do
     [ "$(grep -o "$code" <<<"$body" | wc -l)" -eq 1 ] || { echo "/people does not list $code exactly once" >&2; return 1; }
   done
@@ -90,8 +93,8 @@ check "after restart"
 # footer shows the source date only when a dataset is loaded.
 docker rm -f "$container" >/dev/null
 container="$(docker run -d --rm -p "$port:$port" -e "PORT=$port" \
-  -e "APP_URL=$app_url" -e APP_KEY=base64:Yxel+g8BIV5fFM2qEGwc0xVyFvM6HUvDochVV4eYzVM= "$image")"
+  -e APP_ENV=production -e "APP_URL=$app_url" -e APP_KEY=base64:Yxel+g8BIV5fFM2qEGwc0xVyFvM6HUvDochVV4eYzVM= "$image")"
 wait_for_up
-body="$(curl -fsS -H "Host: $host" "http://localhost:$port/")"
+body="$(get /)"
 grep -q "Birthplace data as of" <<<"$body"
 echo "baked dataset: loaded"
