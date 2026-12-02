@@ -11,7 +11,7 @@ Guidance for AI coding agents working in this repository.
 - Rust edition 2024. Laravel for Rust is a beta: read its source in `~/.cargo/registry/src/*/laravel-rust-*/` rather than trusting memory.
 - Frontend is MiniJinja + HTMX + Alpine, styled with the Tailwind standalone CLI; no Node toolchain (ADR-0001).
 - Both crates come from git until the adapter is published (ADR-0002).
-- Tests go through the HTTP seam: boot the app under `#[laravel::test]` against the committed fixture dataset and drive it like a browser. Never download birthplace data in tests or CI.
+- Tests go through the HTTP seam: boot the app under `#[laravel::test]` against the committed fixture dataset and drive it like a browser. Never download birthplace data in tests or CI, except the CI `image` job, whose image build downloads the real dataset by design (#3); its smoke run needs no network.
 - Before committing run `cargo fmt --all`, `cargo clippy --all-targets -- -D warnings` and `cargo test`.
 - Read `CONTEXT.md` and the relevant `docs/adr/*.md` before making changes; use the glossary's terms exactly. See `docs/agents/domain.md`.
 - Commit messages never mention authors: no `Co-Authored-By:` trailers or similar attribution lines.
