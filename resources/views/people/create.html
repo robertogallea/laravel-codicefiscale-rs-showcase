@@ -1,0 +1,53 @@
+{% extends "layouts.feature_page" %}
+{% from "components.birthplace_box" import birthplace_box with context %}
+
+{% block heading %}{{ t('messages.people.create.heading') }}{% endblock %}
+{% block tagline %}{{ t('messages.people.create.tagline') }}{% endblock %}
+
+{% block body %}
+{% macro errors(messages) %}{% for message in messages or [] %}<p class="mt-1 text-sm text-timbro dark:text-red-300" role="alert">{{ message }}</p>{% endfor %}{% endmacro %}
+<script src="/js/birthplace-box.js"></script>
+<form method="post" action="/people" class="mt-6 grid max-w-lg gap-4">
+    <input type="hidden" name="_token" value="{{ csrf_token() }}">
+
+    {% for field in ["first_name", "last_name"] %}
+        <div>
+            <label for="person-{{ field }}" class="block text-sm font-medium">{{ t('messages.people.fields.' ~ field) }}</label>
+            <input id="person-{{ field }}" name="{{ field }}" type="text" value="{{ form.values[field] }}" class="mt-1 block w-full rounded-md border border-filigrana bg-sfondo px-3 py-2 dark:border-filigrana-night dark:bg-bosco-night">
+            {{ errors(form.errors[field]) }}
+        </div>
+    {% endfor %}
+
+    <div>
+        <label for="person-birth_date" class="block text-sm font-medium">{{ t('messages.people.fields.birth_date') }}</label>
+        <input id="person-birth_date" name="birth_date" type="date" value="{{ form.values.birth_date }}" class="mt-1 block w-full rounded-md border border-filigrana bg-sfondo px-3 py-2 dark:border-filigrana-night dark:bg-bosco-night">
+        {{ errors(form.errors.birth_date) }}
+    </div>
+
+    <fieldset>
+        <legend class="block text-sm font-medium">{{ t('messages.people.fields.gender') }}</legend>
+        <div class="mt-1 flex gap-6">
+            {% for value, key in [("M", "gender_male"), ("F", "gender_female")] %}
+                <label class="flex items-center gap-2">
+                    <input type="radio" name="gender" value="{{ value }}"{% if form.values.gender == value %} checked{% endif %}>
+                    {{ t('messages.people.fields.' ~ key) }}
+                </label>
+            {% endfor %}
+        </div>
+        {{ errors(form.errors.gender) }}
+    </fieldset>
+
+    {{ birthplace_box("person-birth_place", "birth_place_code", t('messages.people.fields.birth_place'), form.values.birth_place_code, form.birth_place_label, (form.errors.birth_place_code or []) | first) }}
+
+    <div>
+        <label for="person-codice_fiscale" class="block text-sm font-medium">{{ t('messages.people.fields.codice_fiscale') }}</label>
+        <input id="person-codice_fiscale" name="codice_fiscale" type="text" value="{{ form.values.codice_fiscale }}" placeholder="{{ t('messages.people.fields.codice_fiscale_placeholder') }}" autocomplete="off" class="mt-1 block w-full rounded-md border border-filigrana bg-sfondo px-3 py-2 font-mono dark:border-filigrana-night dark:bg-bosco-night">
+        {{ errors(form.errors.codice_fiscale) }}
+    </div>
+
+    <div>
+        {% if form.rate_limited %}<p class="mb-3 text-sm text-timbro dark:text-red-300" role="alert">{{ t('messages.people.create.rate_limited') }}</p>{% endif %}
+        <button type="submit" class="rounded-md bg-bosco px-4 py-2 font-medium text-pergamena hover:bg-salvia dark:bg-salvia-bright dark:text-bosco-night">{{ t('messages.people.create.submit') }}</button>
+    </div>
+</form>
+{% endblock %}

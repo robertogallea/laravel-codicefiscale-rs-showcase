@@ -13,6 +13,7 @@ pub mod locale;
 pub mod models;
 pub mod omocodia;
 pub mod people;
+pub mod people_create;
 pub mod repository_swap;
 #[path = "../database/seeders/mod.rs"]
 pub mod seeders;
