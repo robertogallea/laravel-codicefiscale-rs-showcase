@@ -4,8 +4,8 @@ use laravel::http::Query;
 use laravel::routing::Router;
 use laravel::view::View;
 
-use crate::{locale, omocodia};
 use crate::hero::{self, CalculateState, Mode};
+use crate::{locale, omocodia};
 
 /// The routes of the `web` middleware group.
 pub fn routes(route: &mut Router) {
