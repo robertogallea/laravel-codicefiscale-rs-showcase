@@ -7,7 +7,7 @@ use laravel::view::View;
 use laravel_codicefiscale::BirthPlaces;
 
 use crate::hero::{self, CalculateState, DecodeState, Mode};
-use crate::{locale, omocodia};
+use crate::{locale, omocodia, repository_swap};
 
 /// The routes of the `web` middleware group.
 pub fn routes(route: &mut Router) {
@@ -17,6 +17,7 @@ pub fn routes(route: &mut Router) {
     route.post("/calculate", hero::calculate);
     route.post("/decode/match", hero::match_person);
     route.get("/explore/omocodia", omocodia::show);
+    route.get("/explore/repositories", repository_swap::show);
 }
 
 /// The query of the home page: which tab of the hero tool is open and the
