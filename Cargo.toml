@@ -23,7 +23,7 @@ codicefiscale = "0.1"
 laravel-codicefiscale = { version = "0.1", features = ["model"] }
 # MiniJinja views, no Inertia (ADR-0001); SQLite is the app's own driver
 # (ADR-0003).
-laravel-rust = { version = "0.1.2", default-features = false, features = ["minijinja", "database-sqlite"] }
+laravel-rust = { version = "0.1.4", default-features = false, features = ["minijinja", "database-sqlite"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
