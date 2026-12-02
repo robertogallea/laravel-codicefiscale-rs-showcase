@@ -109,6 +109,12 @@ async fn the_page_is_in_italian_after_switching(app: Application) {
         .with_cookies_from(&switched)
         .await
         .assert_see("Il codice del luogo di nascita codificato non è riconosciuto.");
+
+    app.get(format!("/?mode=decode&cf={CODE}"))
+        .with_cookies_from(&switched)
+        .await
+        .assert_see_html("data-decode-error")
+        .assert_see("Il codice del luogo di nascita codificato non è riconosciuto.");
 }
 
 #[laravel::test]
