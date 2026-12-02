@@ -1,0 +1,63 @@
+name: Publish and deploy
+
+# Reusable: builds the image, pushes it to GHCR and redeploys Render with the
+# pushed digest. Called by deploy.yml (every push to main) and refresh.yml
+# (weekly, with the dataset stage rebuilt).
+
+on:
+  workflow_call:
+    inputs:
+      refresh-dataset:
+        description: Rebuild the dataset stage instead of reusing its cached layer.
+        type: boolean
+        default: false
+    secrets:
+      RENDER_DEPLOY_HOOK_URL:
+        required: false
+
+env:
+  IMAGE: ghcr.io/robertogallea/laravel-codicefiscale-rs-showcase
+
+jobs:
+  publish-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    # One deploy at a time; runs are serialized, and only the newest pending one is kept.
+    concurrency:
+      group: render-deploy
+      cancel-in-progress: false
+    env:
+      RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push the image
+        id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          # Changing the build arg invalidates the dataset layer, so the sources
+          # are downloaded again; the Rust builder layers stay cached.
+          build-args: |
+            DATASET_REFRESH=${{ inputs.refresh-dataset && github.run_id || 'none' }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      # The image is pushed even when the secret is missing: the very first
+      # push has to create the GHCR package before Render can use it. The
+      # script then fails with a message naming the secret.
+      - name: Deploy the pushed digest to Render
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: scripts/render-deploy.sh "$IMAGE@$DIGEST"

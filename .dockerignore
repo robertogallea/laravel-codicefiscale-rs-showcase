@@ -1,0 +1,10 @@
+target
+bin
+.git
+.github
+.env
+storage
+public/css/app.css
+tests
+examples
+docs
