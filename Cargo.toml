@@ -1,0 +1,31 @@
+[package]
+name = "codice-fiscale-studio"
+version = "0.1.0"
+description = "Codice Fiscale Studio · Rust: a Laravel for Rust showcase of the codicefiscale crates"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+# The framework's `#[laravel::test]` looks for `app::testing::create`, so the
+# library is named `app`.
+[lib]
+name = "app"
+path = "src/lib.rs"
+
+[[bin]]
+name = "codice-fiscale-studio"
+path = "src/main.rs"
+
+[dependencies]
+# Both crates come from git until the adapter is published (ADR-0002): the
+# adapter depends on the core by path, so taking the core from crates.io would
+# put two incompatible copies in the build. Cargo.lock pins the commit.
+codicefiscale = { git = "https://github.com/robertogallea/laravel-codicefiscale-rs", branch = "main" }
+laravel-codicefiscale = { git = "https://github.com/robertogallea/laravel-codicefiscale-rs", branch = "main" }
+# MiniJinja views, no Inertia (ADR-0001).
+laravel-rust = { version = "0.1.2", default-features = false, features = ["minijinja"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,49 @@
+@import 'tailwindcss';
+
+@source '../views';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@font-face { font-family: 'Space Grotesk'; font-weight: 400; font-style: normal; font-display: swap; src: url('/fonts/space-grotesk-400.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 500; font-style: normal; font-display: swap; src: url('/fonts/space-grotesk-500.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 600; font-style: normal; font-display: swap; src: url('/fonts/space-grotesk-600.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 700; font-style: normal; font-display: swap; src: url('/fonts/space-grotesk-700.woff2') format('woff2'); }
+@font-face { font-family: 'Newsreader'; font-weight: 400; font-style: normal; font-display: swap; src: url('/fonts/newsreader-400.woff2') format('woff2'); }
+@font-face { font-family: 'Newsreader'; font-weight: 500; font-style: normal; font-display: swap; src: url('/fonts/newsreader-500.woff2') format('woff2'); }
+@font-face { font-family: 'Newsreader'; font-weight: 600; font-style: normal; font-display: swap; src: url('/fonts/newsreader-600.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 400; font-style: normal; font-display: swap; src: url('/fonts/ibm-plex-mono-400.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 500; font-style: normal; font-display: swap; src: url('/fonts/ibm-plex-mono-500.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 600; font-style: normal; font-display: swap; src: url('/fonts/ibm-plex-mono-600.woff2') format('woff2'); }
+
+@theme {
+    --font-sans: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-serif: 'Newsreader', ui-serif, Georgia, Cambria, 'Times New Roman', serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+
+    /*
+     * The codice fiscale card's palette, ported from the PHP showcase: the
+     * deep printed green of the card stock ("bosco"), the pale card-field paper
+     * ("pergamena"), a muted secondary green ("salvia"), the ink the code is
+     * printed in ("inchiostro"/"avorio"), a rare stamp red ("timbro") and the
+     * hairline security-print rule ("filigrana"). "Sfondo" is the page surface
+     * the card rests on. Each has a "-night"/"-panel"/"-bright" counterpart for
+     * dark mode.
+     */
+    --color-bosco: #123b2c;
+    --color-bosco-night: #0a1712;
+    --color-salvia: #4f7a5e;
+    --color-salvia-bright: #8fc3a0;
+    --color-sfondo: #e9eee7;
+    --color-pergamena: #f1ecdc;
+    --color-pergamena-panel: #1c3b27;
+    --color-inchiostro: #1b231f;
+    --color-avorio: #ede6d3;
+    --color-timbro: #a23328;
+    --color-filigrana: #d7e1d0;
+    --color-filigrana-night: #234032;
+}
+
+[x-cloak] {
+    display: none !important;
+}
