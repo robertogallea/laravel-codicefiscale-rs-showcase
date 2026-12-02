@@ -13,9 +13,9 @@ pub mod locale;
 pub mod models;
 pub mod omocodia;
 pub mod people;
+pub mod repository_swap;
 #[path = "../database/seeders/mod.rs"]
 pub mod seeders;
-pub mod repository_swap;
 pub mod testing;
 pub mod translator;
 pub mod validation_rule;
