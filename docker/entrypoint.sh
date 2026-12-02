@@ -16,6 +16,13 @@ case "${APP_KEY:-}" in
   *) export APP_KEY="base64:$APP_KEY" ;;
 esac
 
+# TrustHosts answers 400 to every Host but APP_URL's outside local/testing;
+# unset, only localhost is trusted and the public site fails on every page
+# but /up. Warn, do not stop: a container behind no proxy may be fine.
+if [ "${APP_ENV:-}" = production ] && [ -z "${APP_URL:-}" ]; then
+  echo "warning: APP_URL is not set; the app will answer 400 to any Host but localhost" >&2
+fi
+
 # Migrations and the production seeder arrive with the People directory (its
 # SQLite file is created on first use, DB_CONNECTION and DATABASE_URL are set
 # in the image). The binary lists its commands; a step it does not have is
