@@ -1,0 +1,18 @@
+name: Refresh birthplace data
+
+# Mondays 04:00 UTC, one hour after the PHP showcase refreshes the
+# `anpr-sources` release assets the image build downloads.
+on:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    uses: ./.github/workflows/publish-and-deploy.yml
+    with:
+      refresh-dataset: true
+    permissions:
+      contents: read
+      packages: write
+    secrets: inherit
