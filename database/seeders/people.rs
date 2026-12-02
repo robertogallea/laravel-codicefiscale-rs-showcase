@@ -1,6 +1,6 @@
 //! The People directory's seeders.
 
-use codicefiscale::{BirthPlaceCode, Gender, Generator, Person as Subject};
+use codicefiscale::{BirthPlaceCode, Gender, Generator, Person as PersonValue};
 use laravel::db::seeder;
 use laravel::model::create;
 use laravel::time::civil::Date;
@@ -46,7 +46,7 @@ const PROFILES: [Profile; 3] = [
 pub async fn demo_profiles() -> laravel::Result<()> {
     for profile in PROFILES {
         let (year, month, day) = profile.birth_date;
-        let subject = Subject::new(
+        let subject = PersonValue::new(
             profile.first,
             profile.last,
             Date::new(year, month, day)?,

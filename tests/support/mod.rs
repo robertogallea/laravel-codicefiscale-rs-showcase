@@ -3,14 +3,14 @@
 #![allow(dead_code)]
 
 use app::models::Person;
-use codicefiscale::{BirthPlaceCode, Gender, Generator, Person as Subject};
+use codicefiscale::{BirthPlaceCode, Gender, Generator, Person as PersonValue};
 use laravel::model::create;
 use laravel::time::civil::Date;
 use laravel_codicefiscale::CodiceFiscaleColumn;
 
 /// The codice fiscale the `Generator` computes for these details.
 pub fn code_for(first: &str, last: &str, year: i16, month: i8, day: i8, place: &str) -> String {
-    let subject = Subject::new(
+    let subject = PersonValue::new(
         first,
         last,
         Date::new(year, month, day).expect("a date"),
