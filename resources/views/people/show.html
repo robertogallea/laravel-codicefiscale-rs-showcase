@@ -1,0 +1,31 @@
+{% extends "layouts.feature_page" %}
+{% from "components.breakdown" import breakdown with context %}
+
+{% block heading %}{{ person }}{% endblock %}
+{% block tagline %}{% endblock %}
+
+{% block body %}
+<div class="mt-6 max-w-lg space-y-6">
+    <h2 class="text-lg font-semibold">{{ t('messages.people.show.reparse_heading') }}</h2>
+    <p class="font-serif text-inchiostro/80 dark:text-avorio/80">{{ t('messages.people.show.reparse_tagline') }}</p>
+
+    {{ breakdown(reparse.code) }}
+
+    <dl class="divide-y divide-filigrana text-sm dark:divide-filigrana-night">
+        <div class="flex justify-between gap-4 py-2">
+            <dt class="text-salvia dark:text-salvia-bright">{{ t('messages.decode.result.gender') }}</dt>
+            <dd>{{ t('messages.decode.result.gender_male') if reparse.gender == 'M' else t('messages.decode.result.gender_female') }}</dd>
+        </div>
+        <div class="flex justify-between gap-4 py-2">
+            <dt class="text-salvia dark:text-salvia-bright">{{ t('messages.decode.result.birth_date') }}</dt>
+            <dd>{{ reparse.birth_date }}</dd>
+        </div>
+        <div class="flex justify-between gap-4 py-2">
+            <dt class="text-salvia dark:text-salvia-bright">{{ t('messages.decode.result.birth_place') }}</dt>
+            <dd>{{ reparse.birth_place or t('messages.decode.result.birth_place_unknown') }}</dd>
+        </div>
+    </dl>
+
+    <a href="/people" class="inline-block text-sm text-salvia hover:text-bosco dark:text-salvia-bright">&larr; {{ t('messages.people.back_to_list') }}</a>
+</div>
+{% endblock %}

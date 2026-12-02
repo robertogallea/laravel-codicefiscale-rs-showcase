@@ -8,7 +8,8 @@ use laravel_codicefiscale::BirthPlaces;
 
 use crate::hero::{self, CalculateState, DecodeState, Mode};
 use crate::{
-    birth_date_resolver, birthplace_history, locale, omocodia, repository_swap, validation_rule,
+    birth_date_resolver, birthplace_history, locale, omocodia, people, repository_swap,
+    validation_rule,
 };
 
 /// The routes of the `web` middleware group.
@@ -19,6 +20,8 @@ pub fn routes(route: &mut Router) {
     route.post("/calculate", hero::calculate);
     route.post("/decode/match", hero::match_person);
     route.get("/explore/omocodia", omocodia::show);
+    route.get("/people", people::index);
+    route.get("/people/{id}", people::show);
     route.get("/explore/validation-rule", validation_rule::show);
     route.post("/explore/validation-rule", validation_rule::store);
     route.get("/explore/birthplace-history", birthplace_history::show);

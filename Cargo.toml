@@ -21,11 +21,20 @@ path = "src/main.rs"
 # adapter depends on the core by path, so taking the core from crates.io would
 # put two incompatible copies in the build. Cargo.lock pins the commit.
 codicefiscale = { git = "https://github.com/robertogallea/laravel-codicefiscale-rs", branch = "main" }
-laravel-codicefiscale = { git = "https://github.com/robertogallea/laravel-codicefiscale-rs", branch = "main" }
-# MiniJinja views, no Inertia (ADR-0001).
-laravel-rust = { version = "0.1.2", default-features = false, features = ["minijinja"] }
+# `model` brings the People record's `CodiceFiscaleColumn` (ADR-0003).
+laravel-codicefiscale = { git = "https://github.com/robertogallea/laravel-codicefiscale-rs", branch = "main", features = ["model"] }
+# MiniJinja views, no Inertia (ADR-0001); SQLite is the app's own driver
+# (ADR-0003).
+laravel-rust = { version = "0.1.2", default-features = false, features = ["minijinja", "database-sqlite"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
+[features]
+# The development seeder (twenty fake people from the adapter's `fake` helper).
+# Off in the release build; `cargo test` turns it on through the
+# self-referencing dev-dependency below (ADR-0003).
+dev-seed = ["laravel-codicefiscale/fake"]
+
 [dev-dependencies]
+codice-fiscale-studio = { path = ".", features = ["dev-seed"] }
 tempfile = "3"
