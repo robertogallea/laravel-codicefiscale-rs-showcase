@@ -14,7 +14,9 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 port="${SMOKE_PORT:-10000}"
 
 # The same probe the entrypoint uses: the directory arrives with `db:seed`.
-if docker run --rm --entrypoint codice-fiscale-studio "$image" list 2>/dev/null | grep -q '^ *db:seed  '; then
+# Captured first: `grep -q` closing the pipe early would fail docker under pipefail.
+commands="$(docker run --rm --entrypoint codice-fiscale-studio "$image" list)"
+if grep -q '^ *db:seed  ' <<<"$commands"; then
   people=yes
 else
   people=no
