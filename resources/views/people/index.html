@@ -1,0 +1,42 @@
+{% extends "layouts.feature_page" %}
+
+{% block heading %}{{ t('messages.people.heading') }}{% endblock %}
+{% block tagline %}{{ t('messages.people.tagline') }}{% endblock %}
+
+{% block body %}
+<div class="mt-6 max-w-3xl">
+    <a href="/people/create" class="inline-block rounded-md bg-bosco px-4 py-2 font-medium text-pergamena hover:bg-bosco/90 dark:bg-salvia-bright dark:text-bosco-night">{{ t('messages.people.new') }}</a>
+
+    {% if people.data | length == 0 %}
+        <p class="mt-6 text-sm">{{ t('messages.people.empty') }}</p>
+    {% else %}
+        <table class="mt-6 w-full text-left text-sm">
+            <thead>
+                <tr class="border-b border-filigrana font-mono text-xs uppercase tracking-[0.2em] text-salvia dark:border-filigrana-night dark:text-salvia-bright">
+                    <th class="py-2 pr-4 font-normal">{{ t('messages.people.columns.name') }}</th>
+                    <th class="py-2 font-normal">{{ t('messages.people.columns.codice_fiscale') }}</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-filigrana dark:divide-filigrana-night">
+                {% for person in people.data %}
+                    <tr>
+                        <td class="py-2 pr-4"><a href="/people/{{ person.id }}" class="hover:text-bosco dark:hover:text-salvia-bright">{{ person.name }}</a></td>
+                        <td class="py-2 font-mono">{{ person.codice_fiscale }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if people.last_page > 1 %}
+            <nav aria-label="{{ t('messages.people.pagination') }}" class="mt-4 flex justify-between text-sm">
+                {% if people.current_page > 1 %}
+                    <a href="/people?page={{ people.current_page - 1 }}" rel="prev" class="text-salvia hover:text-bosco dark:text-salvia-bright">&larr; {{ t('messages.nav.prev') }}</a>
+                {% else %}<span></span>{% endif %}
+                {% if people.current_page < people.last_page %}
+                    <a href="/people?page={{ people.current_page + 1 }}" rel="next" class="text-salvia hover:text-bosco dark:text-salvia-bright">{{ t('messages.nav.next') }} &rarr;</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

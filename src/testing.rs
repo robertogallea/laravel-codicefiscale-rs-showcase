@@ -14,6 +14,11 @@ pub fn builder() -> ApplicationBuilder {
     crate::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_env("CODICEFISCALE_DATASET_PATH", FIXTURE_DATASET)
+        // Every test gets its own migrated in-memory database, rolled back at
+        // the end (ADR-0003).
+        .with_env("DB_CONNECTION", "sqlite")
+        .with_env("DATABASE_URL", "sqlite::memory:")
+        .refresh_database()
 }
 
 /// The application `#[laravel::test]` boots by default.

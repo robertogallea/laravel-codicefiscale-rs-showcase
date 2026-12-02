@@ -8,7 +8,11 @@ pub mod freshness;
 pub mod hero;
 pub mod layout;
 pub mod locale;
+pub mod models;
 pub mod omocodia;
+pub mod people;
+#[path = "../database/seeders/mod.rs"]
+pub mod seeders;
 pub mod testing;
 pub mod translator;
 pub mod web;
@@ -23,6 +27,7 @@ const NAME: &str = "Codice Fiscale Studio · Rust";
 /// The application's wiring, shared by the binary and the tests.
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
+        .with_migrations(laravel::db::migrations!("database/migrations"))
         .with_providers(|providers| {
             providers.add(CodiceFiscaleServiceProvider);
         })
