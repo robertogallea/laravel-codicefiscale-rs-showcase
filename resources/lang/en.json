@@ -41,6 +41,7 @@
     "messages.hero.fields.birth_place": "Birth place",
     "messages.hero.fields.birth_place_placeholder": "Search a comune or country…",
     "messages.hero.fields.birth_place_unresolved": "Select a birthplace from the suggestions.",
+    "messages.hero.fields.birth_place_no_matches": "No matches",
     "messages.hero.calculate.tab": "Calculate",
     "messages.hero.calculate.submit": "Generate",
     "messages.hero.calculate.verify": "Verify this code",

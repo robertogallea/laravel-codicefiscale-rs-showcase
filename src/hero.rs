@@ -1,0 +1,251 @@
+//! The hero tool on the home page. Its Calculate tab: the birthplace search
+//! fragment and the generate form, which builds a `Person` (value object) and
+//! runs the `Generator`.
+//!
+//! Interactive regions are HTMX targets. A handler answers an `HX-Request`
+//! with one block of the page and anything else with the whole page, so each
+//! state is also reachable by a plain request.
+
+use std::sync::Arc;
+
+use codicefiscale::{BirthPlaceCode, Gender, Generator, Person};
+use laravel::container::Inject;
+use laravel::http::{Query, Request};
+use laravel::time::civil::Date;
+use laravel::validation::{Rule, Rules, Validate, ValidationError};
+use laravel::view::{View, data, view};
+use laravel_codicefiscale::BirthPlaces;
+use serde::{Deserialize, Serialize};
+
+use crate::locale::{self, Locale};
+use crate::{birthplace_search, translator};
+
+/// The hero tool's tabs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    /// Generate a code from a person's details.
+    Calculate,
+    /// Decode an existing code.
+    Decode,
+}
+
+impl Mode {
+    /// The `?mode=` value of the tab; anything but `decode` is Calculate.
+    pub fn from_query(value: &str) -> Self {
+        if value == "decode" {
+            Self::Decode
+        } else {
+            Self::Calculate
+        }
+    }
+
+    const fn code(self) -> &'static str {
+        match self {
+            Self::Calculate => "calculate",
+            Self::Decode => "decode",
+        }
+    }
+}
+
+/// What the Calculate form shows: the values in its fields, the error of each
+/// field that failed and the code generated from them.
+#[derive(Debug, Clone, Serialize)]
+pub struct CalculateState {
+    first_name: String,
+    last_name: String,
+    birth_date: String,
+    gender: String,
+    birth_place_code: String,
+    /// What the search box displays for the chosen place.
+    birth_place_label: String,
+    errors: std::collections::BTreeMap<String, String>,
+    code: Option<String>,
+}
+
+impl Default for CalculateState {
+    fn default() -> Self {
+        Self {
+            first_name: String::new(),
+            last_name: String::new(),
+            birth_date: String::new(),
+            gender: "M".to_owned(),
+            birth_place_code: String::new(),
+            birth_place_label: String::new(),
+            errors: std::collections::BTreeMap::new(),
+            code: None,
+        }
+    }
+}
+
+/// The home page with the hero tool in `mode`, Calculate's form empty.
+pub fn page(mode: Mode, calculate: &CalculateState) -> View {
+    view(
+        "home",
+        data! {
+            year => laravel::now().year(),
+            features => crate::features::FEATURES,
+            mode => mode.code(),
+            calculate => calculate,
+        },
+    )
+}
+
+/// The submitted Calculate form. Every field is optional so that a missing one
+/// is reported by the rules, in the visitor's locale, not by the decoder.
+#[derive(Debug, Default, Deserialize, Serialize, Validate)]
+struct CalculateForm {
+    first_name: Option<String>,
+    last_name: Option<String>,
+    birth_date: Option<String>,
+    gender: Option<String>,
+    birth_place_code: Option<String>,
+}
+
+/// What a message calls a field: its label in the visitor's locale, lower case.
+fn field_label(locale: Locale, field: &str) -> String {
+    translator::translate(locale, &format!("messages.hero.fields.{field}"), &[]).to_lowercase()
+}
+
+fn rules(locale: Locale) -> Rules {
+    let required = || Rule::required().message(translator::validation_message(locale, "required"));
+    let name = || {
+        [
+            required(),
+            Rule::max_length(255).message(translator::validation_message(locale, "max_length")),
+        ]
+    };
+    let place_message =
+        translator::translate(locale, "messages.hero.fields.birth_place_unresolved", &[]);
+    let place_shape = Rule::regex("^[A-Z][0-9]{3}$").expect("a valid pattern");
+
+    let mut rules = Rules::new()
+        .field("first_name", name())
+        .field("last_name", name())
+        .field(
+            "birth_date",
+            [
+                required(),
+                Rule::date().message(translator::validation_message(locale, "date")),
+            ],
+        )
+        .field(
+            "gender",
+            [
+                required(),
+                Rule::one_of(["M", "F"]).message(translator::validation_message(locale, "one_of")),
+            ],
+        )
+        .field(
+            "birth_place_code",
+            [
+                Rule::required().message(place_message.clone()),
+                place_shape.message(place_message),
+            ],
+        );
+    for field in ["first_name", "last_name", "birth_date", "gender"] {
+        rules = rules.label(field, field_label(locale, field));
+    }
+    rules
+}
+
+/// The query of the search box's request.
+#[laravel::query]
+pub struct SearchQuery {
+    #[default]
+    q: String,
+}
+
+/// `GET /birthplaces?q=`: the options of the search box for `q`, as a fragment.
+pub async fn birthplaces(Query(search): Query<SearchQuery>, places: Inject<BirthPlaces>) -> View {
+    let options = birthplace_search::search(&*places.current(), &search.q);
+
+    view(
+        "birthplaces",
+        data! { options => options, q => search.q.trim() },
+    )
+    .fragment("options")
+}
+
+/// `POST /calculate`: validates the form and generates the code, replacing any
+/// previous result.
+pub async fn calculate(places: Inject<BirthPlaces>, request: Request) -> laravel::Result<View> {
+    let locale = locale::of(&request);
+    let htmx = request.header("hx-request").is_some();
+    let form: CalculateForm = request.parse()?;
+    let repository: Arc<_> = places.current();
+
+    let text = |value: &Option<String>| value.as_deref().unwrap_or_default().trim().to_owned();
+    let mut state = CalculateState {
+        first_name: text(&form.first_name),
+        last_name: text(&form.last_name),
+        birth_date: text(&form.birth_date),
+        gender: text(&form.gender),
+        birth_place_code: text(&form.birth_place_code),
+        ..CalculateState::default()
+    };
+    state.birth_place_label =
+        birthplace_search::label_of(&*repository, &state.birth_place_code).unwrap_or_default();
+
+    let input = serde_json::to_value(&form)
+        .ok()
+        .and_then(|value| value.as_object().cloned())
+        .unwrap_or_default();
+    match rules(locale).validate(&input).await {
+        Ok(()) => {}
+        Err(ValidationError::Invalid(errors)) => {
+            for (field, messages) in errors.errors() {
+                if let Some(first) = messages.first() {
+                    state.errors.insert(field.clone(), first.clone());
+                }
+            }
+        }
+        Err(ValidationError::Failed(error)) => return Err(error),
+    }
+
+    if state.errors.is_empty() {
+        match generate(&state) {
+            Some(code) => state.code = Some(code),
+            None => {
+                state.errors.insert(
+                    "birth_date".to_owned(),
+                    translator::validation_message(locale, "date")
+                        .replace(":attribute", &field_label(locale, "birth_date")),
+                );
+            }
+        }
+    }
+
+    let failed = !state.errors.is_empty();
+    let page = page(Mode::Calculate, &state);
+    Ok(if htmx {
+        page.fragment("calculate_panel")
+    } else if failed {
+        page.with_status(422)
+    } else {
+        page
+    })
+}
+
+/// The code of the person the form describes; `None` when the date is not one
+/// the `Generator` can encode.
+fn generate(state: &CalculateState) -> Option<String> {
+    let birth_date: Date = state.birth_date.parse().ok()?;
+    let birth_place: BirthPlaceCode = state.birth_place_code.parse().ok()?;
+    let gender = if state.gender == "F" {
+        Gender::Female
+    } else {
+        Gender::Male
+    };
+    let person = Person::new(
+        state.first_name.clone(),
+        state.last_name.clone(),
+        birth_date,
+        birth_place,
+        gender,
+    );
+
+    Generator::new()
+        .generate(&person)
+        .ok()
+        .map(|code| code.as_str().to_owned())
+}
