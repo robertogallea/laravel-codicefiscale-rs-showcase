@@ -1,0 +1,28 @@
+{% extends "layouts.feature_page" %}
+
+{% block heading %}{{ t('messages.validation_rule.heading') }}{% endblock %}
+{% block tagline %}{{ t('messages.validation_rule.tagline') }}{% endblock %}
+
+{% block body %}
+<div class="mt-6 max-w-lg space-y-4">
+    {% if validated_code %}
+        <p role="status" class="rounded-md border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900 dark:border-green-800 dark:bg-green-950 dark:text-green-200">{{ t('messages.validation_rule.valid_message', code=validated_code) }}</p>
+    {% endif %}
+
+    <form method="post" action="/explore/validation-rule">
+        <input type="hidden" name="_token" value="{{ csrf_token() }}">
+        <label for="validation-rule-code" class="block text-sm font-medium">{{ t('messages.validation_rule.field_label') }}</label>
+        <input
+            id="validation-rule-code"
+            name="codice_fiscale"
+            type="text"
+            value="{{ old('codice_fiscale', '') }}"
+            placeholder="{{ t('messages.validation_rule.field_placeholder') }}"
+            autocomplete="off"
+            class="mt-1 w-full rounded-md border border-filigrana bg-pergamena px-3 py-2 font-mono dark:border-filigrana-night dark:bg-pergamena-panel"
+        >
+        {% if error('codice_fiscale') %}<p class="mt-1 text-sm text-timbro dark:text-red-300" role="alert">{{ error('codice_fiscale') }}</p>{% endif %}
+        <button type="submit" class="mt-4 rounded-md bg-bosco px-4 py-2 font-medium text-pergamena hover:bg-bosco/90 dark:bg-salvia-bright dark:text-bosco-night">{{ t('messages.validation_rule.submit') }}</button>
+    </form>
+</div>
+{% endblock %}

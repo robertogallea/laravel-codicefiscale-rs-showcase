@@ -114,6 +114,8 @@
     "messages.birthplace_history.not_valid_on_date": "Existed, but not valid on this date.",
     "messages.birthplace_history.never_existed": "Never existed.",
     "messages.birthplace_history.no_date": "Enter a date to see the result.",
+    "messages.birthplace_history.rust_note_title": "Rust note",
+    "messages.birthplace_history.rust_note": "The Real repository is a versioned dataset file held in memory. When codice-fiscale:update-places writes a new file, the repository is swapped in without a restart, so a code that gains a new era shows it here on the next request.",
     "messages.validation_rule.heading": "The plain validation rule",
     "messages.validation_rule.tagline": "Every other page on this site calls the domain Validator directly and gets back a typed list of ValidationError cases to build its own UI around. This page is the opposite: a real Laravel form, validated server-side with nothing but the bare codice_fiscale rule string plugged into $request->validate() — no domain object ever touches this page's code. The rule is built on the very same Validator, so the message text is just as specific, but the app never sees a ValidationError to act on: it only gets Laravel's ordinary $errors bag. See Decode for the richer, programmatic version.",
     "messages.validation_rule.field_label": "Codice fiscale",
