@@ -10,6 +10,7 @@ pub mod hero;
 pub mod layout;
 pub mod locale;
 pub mod omocodia;
+pub mod repository_swap;
 pub mod testing;
 pub mod translator;
 pub mod web;
