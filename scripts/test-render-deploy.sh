@@ -76,7 +76,7 @@ for value in unset empty; do
   if [ "$value" = unset ]; then
     out="$(env -u RENDER_DEPLOY_HOOK_URL "$script" "$image" 2>&1)" && status=0 || status=$?
   else
-    out="$(RENDER_DEPLOY_HOOK_URL= "$script" "$image" 2>&1)" && status=0 || status=$?
+    out="$(RENDER_DEPLOY_HOOK_URL="" "$script" "$image" 2>&1)" && status=0 || status=$?
   fi
   if [ "$status" -ne 0 ] && grep -q "RENDER_DEPLOY_HOOK_URL" <<<"$out" && [ ! -s "$work/requests.log" ]; then
     ok "a $value secret fails clearly"
