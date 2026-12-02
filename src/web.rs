@@ -15,6 +15,7 @@ pub fn routes(route: &mut Router) {
     route.get("/locale/{locale}", locale::switch);
     route.get("/birthplaces", hero::birthplaces);
     route.post("/calculate", hero::calculate);
+    route.post("/decode/match", hero::match_person);
     route.get("/explore/omocodia", omocodia::show);
     route.get("/explore/repositories", repository_swap::show);
 }
@@ -26,6 +27,8 @@ struct HomeQuery {
     #[default]
     mode: String,
     cf: Option<String>,
+    /// `1` opens the person-matching form beside a decoded code.
+    r#match: Option<String>,
 }
 
 /// The home page: the demonstration card with the hero tool, and the
@@ -36,11 +39,14 @@ async fn home(
     places: Inject<BirthPlaces>,
     request: Request,
 ) -> View {
-    let decode = DecodeState::of(
+    let mut decode = DecodeState::of(
         query.cf.as_deref().unwrap_or_default(),
         &places,
         locale::of(&request),
     );
+    if query.r#match.as_deref() == Some("1") {
+        decode = decode.with_matching();
+    }
     let mode = if decode.is_empty() {
         Mode::from_query(&query.mode)
     } else {
