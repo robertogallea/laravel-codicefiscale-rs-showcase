@@ -6,7 +6,11 @@ FROM rust:1.100-bookworm AS builder
 
 WORKDIR /app
 
-COPY Cargo.toml Cargo.lock ./
+# build.rs and database/ (the People directory's migrations and seeders, which
+# src/lib.rs includes by path) exist only once the directory does; the
+# wildcards match nothing without it, so the infra stack builds alone too.
+COPY Cargo.toml Cargo.lock build.rs* ./
+COPY --parents database*/** ./
 COPY src ./src
 COPY resources ./resources
 COPY public ./public
