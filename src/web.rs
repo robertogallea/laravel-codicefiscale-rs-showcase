@@ -7,7 +7,10 @@ use laravel::view::View;
 use laravel_codicefiscale::BirthPlaces;
 
 use crate::hero::{self, CalculateState, DecodeState, Mode};
-use crate::{birth_date_resolver, birthplace_history, locale, omocodia, people, people_create, repository_swap, validation_rule};
+use crate::{
+    birth_date_resolver, birthplace_history, locale, omocodia, people, people_create,
+    repository_swap, validation_rule,
+};
 
 /// The routes of the `web` middleware group.
 pub fn routes(route: &mut Router) {
