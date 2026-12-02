@@ -17,6 +17,11 @@ services:
       # Render generates bare base64; the entrypoint adds the `base64:` prefix.
       - key: APP_KEY
         generateValue: true
+      # TrustHosts answers 400 to any Host but this one (and its subdomains)
+      # outside local/testing; without it only localhost is trusted. Keep it
+      # in step with the service's public URL (or custom domain).
+      - key: APP_URL
+        value: https://laravel-codicefiscale-rs-showcase.onrender.com
       - key: SERVER_HOST
         value: 0.0.0.0
       - key: PORT

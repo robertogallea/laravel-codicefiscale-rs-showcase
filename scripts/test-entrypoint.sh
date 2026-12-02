@@ -75,4 +75,21 @@ expect "PORT becomes SERVER_PORT" \
   "APP_KEY=<unset> SERVER_PORT=8123 SERVER_HOST=0.0.0.0" \
   "$(env_for PORT=8123)"
 
+# TrustHosts needs APP_URL in production: the entrypoint warns on stderr, and still serves.
+warning_for() {
+  : >"$work/calls"; printf '' >"$work/listing"
+  env -i PATH="$work:/usr/bin:/bin" CALLS="$work/calls" LISTING="$work/listing" SERVE_ENV="$work/serve_env" "$@" \
+    sh "$root/docker/entrypoint.sh" 2>&1 >/dev/null | paste -sd';'
+}
+expect "production without APP_URL warns" \
+  "warning: APP_URL is not set; the app will answer 400 to any Host but localhost" \
+  "$(warning_for APP_ENV=production)"
+expect "production with an empty APP_URL warns" \
+  "warning: APP_URL is not set; the app will answer 400 to any Host but localhost" \
+  "$(warning_for APP_ENV=production APP_URL=)"
+expect "production with APP_URL does not warn" "" \
+  "$(warning_for APP_ENV=production APP_URL=https://example.test)"
+expect "outside production a missing APP_URL does not warn" "" "$(warning_for APP_ENV=local)"
+expect "production without APP_URL still serves" "list;serve" "$(calls_for "$bare" APP_ENV=production)"
+
 exit "$failures"
