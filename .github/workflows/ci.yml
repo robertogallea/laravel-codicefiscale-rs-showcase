@@ -29,6 +29,14 @@ jobs:
       # Cargo fetches the two git dependencies (ADR-0002) here; no test does.
       - run: cargo clippy --all-targets -- -D warnings
 
+  # The shell seam: the entrypoint, against a fake binary.
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/test-entrypoint.sh
+      - run: shellcheck scripts/*.sh docker/entrypoint.sh
+
   test:
     runs-on: ubuntu-latest
     steps:
