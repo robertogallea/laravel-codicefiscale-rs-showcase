@@ -114,6 +114,8 @@
     "messages.birthplace_history.not_valid_on_date": "Esisteva, ma non era valido a questa data.",
     "messages.birthplace_history.never_existed": "Mai esistito.",
     "messages.birthplace_history.no_date": "Inserisci una data per vedere il risultato.",
+    "messages.birthplace_history.rust_note_title": "Nota Rust",
+    "messages.birthplace_history.rust_note": "Il repository reale è un file di dataset versionato tenuto in memoria. Quando codice-fiscale:update-places scrive un nuovo file, il repository viene sostituito senza riavvio, così un codice che acquisisce una nuova era la mostra qui alla richiesta successiva.",
     "messages.validation_rule.heading": "La regola di validazione elementare",
     "messages.validation_rule.tagline": "Ogni altra pagina di questo sito chiama direttamente il Validator del dominio e ottiene una lista tipizzata di casi ValidationError su cui costruire la propria interfaccia. Questa pagina è l'opposto: un vero form Laravel, validato lato server con nient'altro che la regola codice_fiscale passata a $request->validate() — nessun oggetto del dominio tocca mai il codice di questa pagina. La regola è costruita sullo stesso identico Validator, quindi il testo del messaggio è altrettanto specifico, ma l'app non vede mai un ValidationError su cui agire: riceve solo l'ordinario error bag di Laravel. Vedi Decodifica per la versione più ricca e programmabile.",
     "messages.validation_rule.field_label": "Codice fiscale",
