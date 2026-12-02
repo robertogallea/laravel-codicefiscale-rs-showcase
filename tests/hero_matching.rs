@@ -102,6 +102,8 @@ async fn match_one_starts_with_the_switch_on_and_the_form_open(app: Application)
         .assert_see_html(r#"action="/decode/match""#)
         .assert_see_html(r#"hx-post="/decode/match""#)
         .assert_see_html(&format!(r#"name="cf" value="{cf}""#))
+        // Decoding another code keeps the switch on.
+        .assert_see_html(r#"name="match" value="1""#)
         .assert_see_html(r#"name="gender" value="" checked"#)
         .assert_see("Unspecified")
         .assert_see_html(r#"name="birth_place_code""#)
@@ -200,11 +202,17 @@ async fn an_empty_form_skips_all_five_fields(app: Application) {
 async fn a_malformed_birthplace_gets_the_select_a_birthplace_error(app: Application) {
     let page = app
         .post("/decode/match")
-        .form(with(mario(), "birth_place_code", "Milano"))
+        .form(with(
+            with(mario(), "birth_place_code", "Milano"),
+            "q",
+            "Mil",
+        ))
         .await;
 
     page.assert_status(422)
         .assert_see("Select a birthplace from the suggestions.")
+        // What was typed in the search box is not lost.
+        .assert_see_html(r#"value="Mil""#)
         .assert_dont_see_html("data-match-status")
         // The decoded result stays on the page.
         .assert_see_html("data-decode-result");

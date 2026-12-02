@@ -92,6 +92,7 @@
                     <div id="decode-panel" class="mt-6">
                         <form method="get" action="/" hx-get="/" hx-target="#decode-panel" hx-swap="outerHTML" hx-push-url="true" class="grid max-w-lg gap-4">
                             <input type="hidden" name="mode" value="decode">
+                            {% if decode.matching %}<input type="hidden" name="match" value="1">{% endif %}
                             <div>
                                 <label for="decode-cf" class="block text-sm font-medium">{{ t('messages.hero.decode.input') }}</label>
                                 <input id="decode-cf" name="cf" type="text" value="{{ decode.input }}" placeholder="{{ t('messages.hero.decode.input_placeholder') }}" autocomplete="off" spellcheck="false" class="mt-1 block w-full rounded-md border border-filigrana bg-sfondo px-3 py-2 font-mono uppercase dark:border-filigrana-night dark:bg-bosco-night">

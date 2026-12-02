@@ -308,6 +308,8 @@ struct MatchForm {
     birth_date: Option<String>,
     gender: Option<String>,
     birth_place_code: Option<String>,
+    /// What the search box showed, kept when the chosen place is malformed.
+    q: Option<String>,
 }
 
 /// The order the badges are listed in.
@@ -351,7 +353,8 @@ pub async fn match_person(places: Inject<BirthPlaces>, request: Request) -> lara
             ..MatchState::default()
         };
         state.birth_place_label =
-            birthplace_search::label_of(&*repository, &state.birth_place_code).unwrap_or_default();
+            birthplace_search::label_of(&*repository, &state.birth_place_code)
+                .unwrap_or_else(|| text(&form.q));
 
         let mut person = PartialPerson::new();
         if !state.first_name.is_empty() {
