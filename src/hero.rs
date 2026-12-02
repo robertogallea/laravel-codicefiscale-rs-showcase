@@ -8,7 +8,10 @@
 
 use std::sync::Arc;
 
-use codicefiscale::{BirthPlaceCode, BirthPlaceRepository, CodiceFiscale, Gender, Generator, Matcher, MatchResult, Parser, PartialPerson, Person, PersonField, Validator};
+use codicefiscale::{
+    BirthPlaceCode, BirthPlaceRepository, CodiceFiscale, Gender, Generator, MatchResult, Matcher,
+    Parser, PartialPerson, Person, PersonField, Validator,
+};
 use laravel::container::Inject;
 use laravel::http::{Query, Request};
 use laravel::time::civil::Date;
