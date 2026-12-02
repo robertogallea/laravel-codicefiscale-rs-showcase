@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests docker/entrypoint.sh with a fake binary on PATH (no network, no
-# docker). The fake records each call and answers `list` with the command
-# listing the test gives it. Usage: scripts/test-entrypoint.sh
+# docker). The fake records each call, answers `list` with the command
+# listing the test gives it and records its environment on `serve`. Usage: scripts/test-entrypoint.sh
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -13,6 +13,7 @@ cat >"$work/codice-fiscale-studio" <<'FAKE'
 echo "$*" >>"$CALLS"
 case "$1" in
   list) cat "$LISTING" ;;
+  serve) echo "APP_KEY=${APP_KEY-<unset>} SERVER_PORT=$SERVER_PORT SERVER_HOST=$SERVER_HOST" >"$SERVE_ENV" ;;
   "${FAIL_ON:-none}") exit 1 ;;
 esac
 FAKE
@@ -24,10 +25,12 @@ calls_for() {
   local listing="$1"; shift
   : >"$work/calls"
   printf '%s' "$listing" >"$work/listing"
-  env -i PATH="$work:/usr/bin:/bin" CALLS="$work/calls" LISTING="$work/listing" "$@" \
+  env -i PATH="$work:/usr/bin:/bin" CALLS="$work/calls" LISTING="$work/listing" SERVE_ENV="$work/serve_env" "$@" \
     sh "$root/docker/entrypoint.sh" >/dev/null 2>&1 || printf 'exit-status-nonzero;' >>"$work/calls"
   paste -sd';' "$work/calls"
 }
+# The environment `serve` saw, for a binary with no optional commands.
+env_for() { calls_for "" "$@" >/dev/null; cat "$work/serve_env"; }
 expect() {
   local name="$1" want="$2" got="$3"
   if [ "$got" = "$want" ]; then echo "ok   $name"; else
@@ -54,5 +57,22 @@ expect "a failing seeder stops the container before it serves" \
   "$(calls_for "$both" FAIL_ON=db:seed)"
 expect "a failing migrate does not seed or serve" \
   "list;migrate --force;exit-status-nonzero;" "$(calls_for "$both" FAIL_ON=migrate)"
+
+# Render's generated APP_KEY is bare base64; the framework needs `base64:`.
+expect "a bare APP_KEY gets the base64: prefix" \
+  "APP_KEY=base64:abc= SERVER_PORT=10000 SERVER_HOST=0.0.0.0" \
+  "$(env_for APP_KEY=abc=)"
+expect "a prefixed APP_KEY is left alone" \
+  "APP_KEY=base64:abc= SERVER_PORT=10000 SERVER_HOST=0.0.0.0" \
+  "$(env_for APP_KEY=base64:abc=)"
+expect "an unset APP_KEY stays unset" \
+  "APP_KEY=<unset> SERVER_PORT=10000 SERVER_HOST=0.0.0.0" \
+  "$(env_for)"
+expect "an empty APP_KEY stays empty" \
+  "APP_KEY= SERVER_PORT=10000 SERVER_HOST=0.0.0.0" \
+  "$(env_for APP_KEY=)"
+expect "PORT becomes SERVER_PORT" \
+  "APP_KEY=<unset> SERVER_PORT=8123 SERVER_HOST=0.0.0.0" \
+  "$(env_for PORT=8123)"
 
 exit "$failures"

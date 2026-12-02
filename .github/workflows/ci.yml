@@ -29,13 +29,18 @@ jobs:
       # Cargo fetches the two git dependencies (ADR-0002) here; no test does.
       - run: cargo clippy --all-targets -- -D warnings
 
-  # The shell seam: the entrypoint, against a fake binary.
+  # The shell seams: the entrypoint and the deploy-hook script, against fakes.
   scripts:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: scripts/test-entrypoint.sh
-      - run: shellcheck scripts/*.sh docker/entrypoint.sh
+      - run: scripts/test-render-deploy.sh
+      - name: Lint the workflows and scripts
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
+          ./actionlint -color
+          shellcheck scripts/*.sh docker/entrypoint.sh
 
   test:
     runs-on: ubuntu-latest
