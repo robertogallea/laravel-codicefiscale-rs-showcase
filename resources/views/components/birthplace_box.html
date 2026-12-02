@@ -1,0 +1,40 @@
+{# The birthplace search box: a debounced text input that asks /birthplaces for options (HTMX), Alpine keyboard selection (arrows, Enter, Escape) and a hidden input carrying the chosen BirthPlaceCode. Import with context: {% from "components.birthplace_box" import birthplace_box with context %} #}
+{% macro birthplace_box(id, name, label, code="", text="", error="") %}
+<div class="relative" x-data="birthplaceBox()" @click.outside="open = false" @keydown.escape="open = false">
+    <label for="{{ id }}" class="block text-sm font-medium">{{ label }}</label>
+    <input type="hidden" name="{{ name }}" value="{{ code }}" x-ref="code">
+    <input
+        id="{{ id }}"
+        name="q"
+        type="text"
+        value="{{ text }}"
+        placeholder="{{ t('messages.hero.fields.birth_place_placeholder') }}"
+        autocomplete="off"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-controls="{{ id }}-options"
+        :aria-expanded="open"
+        class="mt-1 block w-full rounded-md border border-filigrana bg-sfondo px-3 py-2 dark:border-filigrana-night dark:bg-bosco-night"
+        x-ref="input"
+        hx-get="/birthplaces"
+        hx-trigger="input changed delay:250ms, focus"
+        hx-target="#{{ id }}-options"
+        hx-swap="innerHTML"
+        @input="typed()"
+        @keydown.arrow-down.prevent="move(1)"
+        @keydown.arrow-up.prevent="move(-1)"
+        @keydown.enter="pick($event)"
+    >
+    <ul
+        id="{{ id }}-options"
+        role="listbox"
+        x-ref="list"
+        x-show="open"
+        x-cloak
+        @htmx:after-swap="afterSwap()"
+        @click="choose($event.target.closest('[role=option]'))"
+        class="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-md border border-filigrana bg-pergamena shadow-lg dark:border-filigrana-night dark:bg-pergamena-panel"
+    ></ul>
+    {% if error %}<p class="mt-1 text-sm text-timbro dark:text-red-300" role="alert">{{ error }}</p>{% endif %}
+</div>
+{% endmacro %}

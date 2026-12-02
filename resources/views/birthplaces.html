@@ -1,0 +1,2 @@
+{# The options of a birthplace search box, swapped into its list. #}
+{% block options %}{% for option in options %}<li role="option" aria-selected="false" data-code="{{ option.code }}" data-label="{{ option.label }}" class="cursor-pointer px-3 py-2 hover:bg-filigrana/60 aria-selected:bg-filigrana dark:hover:bg-bosco-night dark:aria-selected:bg-bosco-night">{{ option.label }}</li>{% endfor %}{% if not options and q %}<li class="px-3 py-2 text-sm text-salvia dark:text-salvia-bright">{{ t('messages.hero.fields.birth_place_no_matches') }}</li>{% endif %}{% endblock %}

@@ -1,9 +1,11 @@
 //! Codice Fiscale Studio · Rust: a Laravel for Rust showcase of the
 //! `codicefiscale` and `laravel-codicefiscale` crates.
 
+pub mod birthplace_search;
 pub mod config;
 pub mod features;
 pub mod freshness;
+pub mod hero;
 pub mod layout;
 pub mod locale;
 pub mod omocodia;
