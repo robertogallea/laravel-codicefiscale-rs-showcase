@@ -2,7 +2,6 @@
 # Laravel Cloud build command: the three steps the Dockerfile does in stages.
 # Set the environment's build command to: scripts/cloud-build.sh
 set -euo pipefail
-cd "$(dirname "$0")/.."
 
 # 1. Stylesheet (gitignored, built with the Tailwind standalone CLI).
 scripts/build-css.sh
