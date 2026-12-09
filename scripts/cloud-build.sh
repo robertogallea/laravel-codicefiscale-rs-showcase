@@ -29,5 +29,5 @@ for _ in $(seq 50); do
   python3 -c "import socket; socket.create_connection(('127.0.0.1', 8099), 1).close()" 2>/dev/null && break
   sleep 0.2
 done
-./target/release/codice-fiscale-studio codice-fiscale:update-places
+cargo run --release --locked --bin codice-fiscale-studio -- codice-fiscale:update-places
 test -s "$CODICEFISCALE_DATASET_PATH"
