@@ -29,5 +29,8 @@ for _ in $(seq 50); do
   python3 -c "import socket; socket.create_connection(('127.0.0.1', 8099), 1).close()" 2>/dev/null && break
   sleep 0.2
 done
+# Until 9 December 2026 Cloud compiled outside ./target, so the binary was not at
+# ./target/release during the build. It is there now; cargo run works either way
+# and reuses the release profile built in step 2.
 cargo run --release --locked --bin codice-fiscale-studio -- codice-fiscale:update-places
 test -s "$CODICEFISCALE_DATASET_PATH"
